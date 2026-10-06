@@ -1,0 +1,9 @@
+<Project>
+    <Import Project="../src/Directory.Packages.props" />
+    <ItemGroup>
+        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+        <PackageVersion Include="MSTest.TestAdapter" Version="3.8.3" />
+        <PackageVersion Include="MSTest.TestFramework" Version="3.8.3" />
+        <PackageVersion Include="NSubstitute" Version="4.3.0" />
+    </ItemGroup>
+</Project>

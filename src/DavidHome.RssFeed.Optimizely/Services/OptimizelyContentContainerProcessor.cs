@@ -1,20 +1,19 @@
-﻿using System.ServiceModel.Syndication;
+using System.ServiceModel.Syndication;
 using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Models;
 using DavidHome.RssFeed.Optimizely.Models;
 using DavidHome.RssFeed.Optimizely.Models.Extensions;
-using EPiServer.Core;
-using EPiServer.Web.Routing;
+using DavidHome.RssFeed.Optimizely.Contracts;
 
 namespace DavidHome.RssFeed.Optimizely.Services;
 
 public class OptimizelyContentContainerProcessor : OptimizelyProcessorBase, IRssFeedContainerProcessor
 {
-    private readonly IUrlResolver _urlResolver;
+    private readonly IOptimizelyContentService _contentService;
 
-    public OptimizelyContentContainerProcessor(IUrlResolver urlResolver) : base(urlResolver)
+    public OptimizelyContentContainerProcessor(IOptimizelyContentService contentService) : base(contentService)
     {
-        _urlResolver = urlResolver;
+        _contentService = contentService;
     }
 
     public Task<bool> IsValidFeedModel(IRssFeedSourceBase? feedModel)
@@ -27,11 +26,9 @@ public class OptimizelyContentContainerProcessor : OptimizelyProcessorBase, IRss
         TransformSource(ref feedModel);
 
         var feedContainer = feedModel as IRssFeedContainer;
-        var content = (feedContainer as IContentRssFeed)?.Content;
-
         ProcessCommonOptimizelyProperties(feedContainer);
 
-        feedContainer?.RssInternalId = content?.ContentGuid.ToString("N");
+        feedContainer?.RssInternalId = GetDetails(feedContainer)?.Id;
 
         return Task.CompletedTask;
     }
@@ -39,14 +36,15 @@ public class OptimizelyContentContainerProcessor : OptimizelyProcessorBase, IRss
     public Task PostProcess(IRssFeedBase? feedModel, object? syndicationModel)
     {
         // ReSharper disable once SuspiciousTypeConversion.Global -> Intended. It is enforced during initialization.
-        if (feedModel is not IContentRssFeed { Content: { } content } || syndicationModel is not SyndicationFeed syndicationFeed)
+        if (feedModel is not IContentRssFeed { Content: { } content } || syndicationModel is not SyndicationFeed syndicationFeed
+            || _contentService.GetDetails(content) is not { } details)
         {
             return Task.CompletedTask;
         }
 
-        var rssFeedBaseUrl = _urlResolver.GetPartialRoutedUrl(new RssFeedRoutedData { FeedId = content.ContentGuid.ToString("N") });
+        var rssFeedBaseUrl = _contentService.GetFeedUrl(details.Id);
 
-        if (Uri.TryCreate(rssFeedBaseUrl, UriKind.Absolute, out var feedUri))
+        if (Uri.TryCreate(rssFeedBaseUrl, UriKind.Absolute, out var feedUri) && feedUri.Scheme is "http" or "https")
         {
             syndicationFeed.BaseUri = feedUri;
         }

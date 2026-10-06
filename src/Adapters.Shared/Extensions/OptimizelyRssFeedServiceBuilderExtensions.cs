@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Models;
 using DavidHome.RssFeed.Optimizely.Contracts;
@@ -51,19 +51,6 @@ public static class OptimizelyRssFeedServiceBuilderExtensions
         return serviceBuilder;
     }
 
-    /// <summary>
-    /// Adds the OOB provided Optimizely processors for the RSS feed service.
-    /// </summary>
-    /// <remarks>Please call first before <see cref="AddContentPageFeed{TFeedContainer,TFeedItem}"/>
-    /// if you do not want these processors to override values from your own processors.</remarks>
-    public static IRssFeedServiceBuilder AddDefaultOptimizelyProcessors(this IRssFeedServiceBuilder serviceBuilder)
-    {
-        serviceBuilder.Services.AddTransient<IRssFeedContainerProcessor, OptimizelyContentContainerProcessor>();
-        serviceBuilder.Services.AddTransient<IRssFeedItemProcessor, OptimizelyContentItemProcessor>();
-
-        return serviceBuilder;
-    }
-    
     public static IRssFeedServiceBuilder AddOptimizelyFeedIntegration(this IRssFeedServiceBuilder serviceBuilder, IConfiguration configuration)
     {
         var rssFeedConfiguration = configuration
@@ -71,6 +58,7 @@ public static class OptimizelyRssFeedServiceBuilderExtensions
             .GetSection(nameof(DavidHome.RssFeed));
 
         serviceBuilder.Services
+            .AddTransient<RssFeedSiteResolver>()
             .Configure<RssFeedOptimizelyOptions>(rssFeedConfiguration)
             .AddTransient<IOptimizelyContentAreaService, OptimizelyContentAreaService>()
             .AddTransient<IOptimizelyContentService, OptimizelyContentService>()

@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using DavidHome.RssFeed.Optimizely.Contracts;
 using DavidHome.RssFeed.Optimizely.Helpers;
 using EPiServer.Core;
@@ -27,8 +27,9 @@ public class OptimizelyContentAreaService : IOptimizelyContentAreaService
         _tempDataProvider = tempDataProvider;
     }
 
-    public virtual string? RenderAsString(ContentArea? contentArea, IEnumerable<KeyValuePair<string, object?>>? routeValues = null)
+    public virtual string? RenderAsString(object? model, IEnumerable<KeyValuePair<string, object?>>? routeValues = null)
     {
+        var contentArea = model as ContentArea;
         RouteValueDictionary routeData = new();
         
         if (routeValues != null)

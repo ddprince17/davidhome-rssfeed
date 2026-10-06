@@ -1,3 +1,19 @@
+## Version 4.0.0
+
+Breaking Changes
+
+- Supports CMS12 and CMS13 through `DavidHome.RssFeed.Optimizely.CMS12` and `.CMS13`; choose the adapter matching the application.
+- Shared projects target .NET 8 and .NET 10 and have no EPiServer dependency. `DavidHome.RssFeed.Optimizely` now owns common processors; its native integrations moved into the adapters.
+- `IContentRssFeed.Content` and content-area rendering use `object?`. Default processors consume the package-owned `IOptimizelyContentService` contract.
+
+Changed
+
+- Keeps CMS12 site GUID and CMS13 application-name feed identifiers and the existing job GUID, without migrations.
+- Maintains shared adapter source, tests against both SDKs, and packs both adapters with one repository version.
+- Restores compatible CMS12 security dependency baselines and .NET 8 targets.
+
+See `docs/cms-adapters.md` for package and startup migration instructions.
+
 ## Version 3.0.0
 
 Breaking Changes

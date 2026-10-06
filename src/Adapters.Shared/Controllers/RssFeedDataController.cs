@@ -1,7 +1,7 @@
-﻿using DavidHome.RssFeed.Contracts;
+using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Optimizely.Models;
 using EPiServer;
-using EPiServer.Applications;
+using DavidHome.RssFeed.Optimizely.Services;
 using EPiServer.Core;
 using EPiServer.Web;
 using EPiServer.Web.Routing.Matching;
@@ -15,9 +15,9 @@ public class RssFeedDataController : Controller, IRenderTemplate<RssFeedRoutedDa
 {
     private readonly IEnumerable<IRssFeedStorageProvider> _rssFeedStorageProviders;
     private readonly IContentLoader _contentLoader;
-    private readonly IApplicationResolver _applicationResolver;
+    private readonly RssFeedSiteResolver _applicationResolver;
 
-    public RssFeedDataController(IEnumerable<IRssFeedStorageProvider> rssFeedStorageProviders, IContentLoader contentLoader, IApplicationResolver applicationResolver)
+    public RssFeedDataController(IEnumerable<IRssFeedStorageProvider> rssFeedStorageProviders, IContentLoader contentLoader, RssFeedSiteResolver applicationResolver)
     {
         _rssFeedStorageProviders = rssFeedStorageProviders;
         _contentLoader = contentLoader;
@@ -41,7 +41,7 @@ public class RssFeedDataController : Controller, IRenderTemplate<RssFeedRoutedDa
             return NotFound();
         }
 
-        var application = await _applicationResolver.GetByContentAsync(feedContainer.ContentLink, false);
+        var application = _applicationResolver.GetId(feedContainer.ContentLink);
 
         if (application == null)
         {
@@ -50,7 +50,7 @@ public class RssFeedDataController : Controller, IRenderTemplate<RssFeedRoutedDa
 
         foreach (var rssFeedStorageProvider in _rssFeedStorageProviders)
         {
-            var feedSteam = await rssFeedStorageProvider.GetSavedStream(feedRoutedData.FeedId, (feedContainer as ILocale)?.Language.Name, application.Name);
+            var feedSteam = await rssFeedStorageProvider.GetSavedStream(feedRoutedData.FeedId, (feedContainer as ILocale)?.Language.Name, application);
 
             if (feedSteam is not null)
             {

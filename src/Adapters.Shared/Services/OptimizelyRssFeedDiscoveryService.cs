@@ -1,9 +1,8 @@
-﻿using DavidHome.RssFeed.Contracts;
+using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Models;
 using DavidHome.RssFeed.Optimizely.Models.Options;
 using DavidHome.RssFeed.Optimizely.Routing;
 using EPiServer;
-using EPiServer.Applications;
 using EPiServer.Core;
 using EPiServer.DataAbstraction;
 using EPiServer.Filters;
@@ -22,13 +21,13 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
     private readonly IContentTypeRepository _contentTypeRepository;
     private readonly ILanguageBranchRepository _languageBranchRepository;
     private readonly IPageCriteriaQueryable _pageCriteriaQueryable;
-    private readonly IApplicationResolver _applicationResolver;
+    private readonly RssFeedSiteResolver _applicationResolver;
 
     private RssFeedOptimizelyOptions DefaultOptions => _rssFeedOptions.CurrentValue;
 
     public OptimizelyRssFeedDiscoveryService(IEnumerable<RssFeedPartialRouter> routers, ILogger<OptimizelyRssFeedDiscoveryService> logger,
         IOptionsMonitor<RssFeedOptimizelyOptions> rssFeedOptions, IContentTypeRepository contentTypeRepository, ILanguageBranchRepository languageBranchRepository,
-        IPageCriteriaQueryable pageCriteriaQueryable, IApplicationResolver applicationResolver)
+        IPageCriteriaQueryable pageCriteriaQueryable, RssFeedSiteResolver applicationResolver)
     {
         _routers = routers;
         _logger = logger;
@@ -104,7 +103,7 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
 
     private bool TryGetHostNameIdentifier(PageData containerPage, out string? hostNameIdentifier)
     {
-        var containerSiteDefinition = _applicationResolver.GetByContent(containerPage.ContentLink, false);
+        var containerSiteDefinition = _applicationResolver.GetId(containerPage.ContentLink);
         if (containerSiteDefinition == null)
         {
             _logger.LogWarning("Could not resolve site definition for feed container page '{pageName}'. Skipping feed discovery for this page.", containerPage.Name);
@@ -114,7 +113,7 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
             return false;
         }
 
-        hostNameIdentifier = containerSiteDefinition.Name;
+        hostNameIdentifier = containerSiteDefinition;
 
         return true;
     }

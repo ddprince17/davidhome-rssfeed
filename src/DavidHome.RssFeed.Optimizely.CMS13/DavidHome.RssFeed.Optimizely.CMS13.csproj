@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFrameworks></TargetFrameworks>
+        <TargetFramework>net10.0</TargetFramework>
+        <DefineConstants>$(DefineConstants);CMS13</DefineConstants>
+        <Title>DavidHome.RssFeed.Optimizely.CMS13</Title>
+        <Description>CMS 13 integration. Install the adapter matching your CMS major version.</Description>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <Compile Include="../Adapters.Shared/**/*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+        <ProjectReference Include="../DavidHome.RssFeed.Optimizely/DavidHome.RssFeed.Optimizely.csproj" />
+        <PackageReference Include="EPiServer.Cms.AspNetCore.HtmlHelpers" />
+        <PackageReference Include="GitVersion.MsBuild" PrivateAssets="all" />
+    </ItemGroup>
+    <ItemGroup><InternalsVisibleTo Include="DavidHome.RssFeed.Tests" /></ItemGroup>
+</Project>

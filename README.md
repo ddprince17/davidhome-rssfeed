@@ -1,14 +1,16 @@
-⚠️ Important: This release introduces breaking API changes since 1.2.0 (interfaces and method signatures for builders, processors, and storage providers). See `CHANGELOG` for migration details.
+# DavidHome.RssFeed
 
 ## Packages you need
 - `DavidHome.RssFeed` is the base library that contains builders, processors, discovery contracts and models.
-- `DavidHome.RssFeed.Optimizely` adds Optimizely discovery, processors, routing and the scheduled job described below.
+- `DavidHome.RssFeed.Optimizely.CMS12` integrates Optimizely CMS12 (.NET 8).
+- `DavidHome.RssFeed.Optimizely.CMS13` integrates Optimizely CMS13 (.NET 10).
+- `DavidHome.RssFeed.Optimizely` contains the shared processors and is included by either adapter.
 - `DavidHome.RssFeed.Storage.AzureBlob` persists generated feeds in Azure Blob Storage.
 
-Install the packages your scenario requires (for Optimizely you typically reference all three).
+Use the 4.x release line for every RSSFeed package. Install one CMS adapter plus the storage provider you require. See [CMS adapter migration](docs/cms-adapters.md) when upgrading from 2.x or 3.x.
 
 ## Registering the services
-Add the feed services during startup:
+Add the feed services during startup. This example uses CMS13; use `AddOptimizelyCms12FeedIntegration` for CMS12:
 
 ```csharp
 using DavidHome.RssFeed.Contracts;
@@ -20,7 +22,7 @@ public class Startup
     {
         services
             .AddDavidHomeRssFeed(Configuration)
-            .AddOptimizelyFeedIntegration(Configuration)
+            .AddOptimizelyCms13FeedIntegration(Configuration)
             .AddDefaultOptimizelyProcessors()
             // Register each feed container/feed item pair that should expose a feed.
             .AddContentPageFeed<ArticleFeedContainerPage, ArticleFeedItemPage>(
@@ -40,7 +42,7 @@ public class Startup
 
 Key points:
 - `AddDavidHomeRssFeed` wires `IRssFeedBuilder` and binds `DavidHome:RssFeed` options.
-- `AddOptimizelyFeedIntegration` registers discovery, routing and Optimizely helper services.
+- `AddOptimizelyCms13FeedIntegration` registers discovery, routing and Optimizely helper services.
 - `AddDefaultOptimizelyProcessors` adds the provided processors. Call it **before** `AddContentPageFeed` if you want to override any processor registrations with your own implementations.
 - `AddContentPageFeed<TContainer, TItem>(..., params IReadOnlyCollection<Assembly> assembliesToScan)` associates a container/item pair and scans assemblies for `IRssFeedContainerProcessor`/`IRssFeedItemProcessor` implementations. Pass every assembly that contains processors you want registered.
 - Register one or many `IRssFeedStorageProvider` implementations (`AddAzureBlobStorage` shown above, or a custom provider).
@@ -49,7 +51,7 @@ Key points:
 For each pair of content types that should produce a feed:
 
 1. Implement the marker interfaces `IRssFeedSourceContainer<TFeedItem>` on the container type and `IRssFeedSourceItem<TFeedContainer>` on the item type. These are the types that `AddContentPageFeed` registers.
-2. Implement `IContentRssFeed` so the Optimizely processors can access `IContent`. No RSS-specific properties need to be added to the content types in 2.0.0.
+2. Implement `IContentRssFeed` so the adapter can access the source content through its `object? Content` property, which defaults to `this`. No RSS-specific properties need to be added to the content types.
 
 ```csharp
 [ContentType(DisplayName = "Article Feed Container", GUID = "00000000-0000-0000-0000-000000000001")]
