@@ -45,7 +45,11 @@ public class OptimizelyContentService : IOptimizelyContentService
 
     public RssContentDetails? GetDetails(object? content)
     {
-        if (content is not IContent native) return null;
+        if (content is not IContent native)
+        {
+            return null;
+        }
+
         var categories = native is ICategorizable categorized
             ? categorized.Category.Select(id => _categories.Get(id)?.Name).OfType<string>().ToArray() : [];
         return new(native.ContentGuid.ToString("N"), native.Name, _urlResolver.GetUrl(native),

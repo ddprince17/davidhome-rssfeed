@@ -46,7 +46,11 @@ public class RssFeedTests
         var builder = new RssFeedBuilder([discovery], [new OptimizelyContentItemProcessor(options, content)],
             [new OptimizelyContentContainerProcessor(content)], NullLogger<RssFeedBuilder>.Instance);
         var results = new List<SyndicationFeedResult?>();
-        await foreach (var result in builder.BuildFeeds()) results.Add(result);
+        await foreach (var result in builder.BuildFeeds())
+        {
+            results.Add(result);
+        }
+
         var feed = results.Single()!;
         Assert.AreEqual("existing-site-id", feed.HostNameIdentifier);
         Assert.AreEqual("en", feed.Language);
@@ -87,7 +91,9 @@ public class RssFeedTests
     {
         foreach (var assembly in new[] { typeof(IOptimizelyContentService).Assembly, typeof(IContentRssFeed).Assembly,
             typeof(IRssFeedBase).Assembly, typeof(OptimizelyProcessorBase).Assembly, typeof(RssFeedBuilder).Assembly })
+        {
             Assert.IsFalse(assembly.GetReferencedAssemblies().Any(reference => reference.Name!.StartsWith("EPiServer", StringComparison.Ordinal)));
+        }
     }
 
     [TestMethod]
@@ -123,7 +129,10 @@ public class RssFeedTests
         var data = router.RoutePartial(model, context) as RssFeedRoutedData;
         Assert.AreEqual(handled, data is not null);
         Assert.AreEqual(remaining, context.RemainingSegments.ToString());
-        if (data is not null) Assert.AreEqual(model.ContentGuid.ToString("N"), data.FeedId);
+        if (data is not null)
+        {
+            Assert.AreEqual(model.ContentGuid.ToString("N"), data.FeedId);
+        }
     }
 
     [TestMethod]
@@ -131,7 +140,11 @@ public class RssFeedTests
     {
         var model = new NativeContainer { ContentGuid = Guid.NewGuid(), ContentLink = new ContentReference(123, 4, "provider") };
         var loader = Substitute.For<IContentLoader>();
-        loader.TryGet(model.ContentGuid, out Arg.Any<NativeContainer>()).Returns(call => { call[1] = model; return true; });
+        loader.TryGet(model.ContentGuid, out Arg.Any<NativeContainer>()).Returns(call =>
+        {
+            call[1] = model;
+            return true;
+        });
         var router = new RssFeedPartialRouter<NativeContainer>(OptionsMonitor(new()), loader);
         var result = router.GetPartialVirtualPath(new RssFeedRoutedData { FeedId = model.ContentGuid.ToString("N") }, new UrlGeneratorContext(model.ContentLink));
         Assert.AreSame(model.ContentLink, result!.BasePathRoot);
@@ -171,7 +184,11 @@ public class RssFeedTests
         monitor.Get(Arg.Any<string>()).Returns(options);
         return monitor;
     }
-    private static async IAsyncEnumerable<FeedDiscoveryResult> Discover(FeedDiscoveryResult result) { await Task.Yield(); yield return result; }
+    private static async IAsyncEnumerable<FeedDiscoveryResult> Discover(FeedDiscoveryResult result)
+    {
+        await Task.Yield();
+        yield return result;
+    }
     public sealed class PlainContainer : IRssFeedSourceContainer<PlainItem>, IContentRssFeed;
     public sealed class PlainItem : IRssFeedSourceItem<PlainContainer>, IContentRssFeed;
     public sealed class NativeContainer : PageData, IContentRssFeed

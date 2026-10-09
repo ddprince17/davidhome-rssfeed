@@ -11,13 +11,21 @@ public abstract class OptimizelyProcessorBase(IOptimizelyContentService contentS
 
     protected void ProcessCommonOptimizelyProperties(IRssFeedBase? model)
     {
-        if (model is null || GetDetails(model) is not { } details) return;
+        if (model is null || GetDetails(model) is not { } details)
+        {
+            return;
+        }
+
         if (Uri.TryCreate(details.Url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
         {
             model.RssAlternateLink = uri;
             model.RssId = uri.ToString();
         }
-        if (string.IsNullOrEmpty(model.RssId)) model.RssId = details.Id;
+        if (string.IsNullOrEmpty(model.RssId))
+        {
+            model.RssId = details.Id;
+        }
+
         model.RssTitle = details.Name;
     }
 }
