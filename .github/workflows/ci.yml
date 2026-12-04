@@ -1,0 +1,173 @@
+name: CI and release
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+env:
+  GitVersion_NoFetchEnabled: 'true'
+
+jobs:
+  build:
+    name: Build, unit tests and packages
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    outputs:
+      release_tag: ${{ steps.version.outputs.release_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Restore locked dependencies
+        run: dotnet restore DavidHome.RssFeed.sln --locked-mode
+      - name: Build Release
+        run: dotnet build DavidHome.RssFeed.sln -c Release --no-restore
+      - name: Test both adapter targets
+        id: unit
+        env:
+          DOTNET_ROLL_FORWARD: LatestPatch
+        run: >-
+          dotnet test tests/DavidHome.RssFeed.Tests/DavidHome.RssFeed.Tests.csproj
+          -c Release --no-build --no-restore
+          --logger "trx;LogFilePrefix=cms-adapters" --results-directory TestResults
+      - name: Retain test results
+        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-test-results
+          path: TestResults/**/*.trx
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+      - name: Pack the solution
+        id: pack
+        run: dotnet pack DavidHome.RssFeed.sln -c Release --no-build --no-restore -o out
+      - name: Check the package set and read the release tag
+        id: version
+        run: |
+          metadata=src/DavidHome.RssFeed/obj/gitversion.json
+          version=$(jq -er '.SemVer' "$metadata")
+          tag=$(jq -er '.MajorMinorPatch' "$metadata")
+          shopt -s nullglob
+          packages=(out/*.nupkg)
+          if [[ ${#packages[@]} != 9 ]]; then
+            echo "::error::Expected nine NuGet packages, found ${#packages[@]}"
+            exit 1
+          fi
+          for project in src/*/*.csproj; do
+            id=$(basename "$project" .csproj)
+            test -s "out/$id.$version.nupkg" || { echo "::error::Missing $id $version"; exit 1; }
+          done
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Retain packages
+        if: ${{ !cancelled() && steps.pack.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-packages
+          path: out/*.nupkg
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+  alloy:
+    name: Alloy CMS ${{ matrix.cms }} / Chromium and Firefox
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cms: [12, 13]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install Playwright's Linux dependencies
+        run: |
+          npm ci --prefix tests/Alloy/browser
+          tests/Alloy/browser/node_modules/.bin/playwright install-deps chromium firefox
+      - name: Exercise the CMS site with both browsers
+        run: bash tests/Alloy/run.sh ${{ matrix.cms }}
+
+  publish:
+    name: Publish to NuGet.org
+    needs: [build, alloy]
+    if: github.event_name == 'push' && github.event.deleted != true
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-packages
+          path: out
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Push the tested packages
+        env:
+          NUGET_ORG_API_KEY: ${{ secrets.NUGET_ORG_API_KEY }}
+        run: |
+          : "${NUGET_ORG_API_KEY:?Configure NUGET_ORG_API_KEY for the production environment}"
+          dotnet nuget push "out/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_ORG_API_KEY" --skip-duplicate
+
+  release:
+    name: Create GitHub Release
+    needs: [build, publish]
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Release the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+        run: |
+          ref="refs/tags/$RELEASE_TAG"
+          title="Release $RELEASE_TAG"
+          if tagged_sha=$(git rev-parse --verify --quiet "$ref^{commit}"); then
+            if [[ "$tagged_sha" != "$GITHUB_SHA" ]]; then
+              echo "::error::Tag $RELEASE_TAG points to $tagged_sha, expected $GITHUB_SHA"
+              exit 1
+            fi
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="$ref" -f sha="$GITHUB_SHA" --silent
+          fi
+          if existing=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json name,isDraft 2>/dev/null); then
+            if ! jq -e --arg title "$title" '.name == $title and (.isDraft | not)' <<< "$existing" > /dev/null; then
+              echo "::error::Expected an existing published release titled $title"
+              exit 1
+            fi
+            echo "$title already exists at $GITHUB_SHA"
+          else
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --target "$GITHUB_SHA" --title "$title" --notes-file CHANGELOG
+          fi

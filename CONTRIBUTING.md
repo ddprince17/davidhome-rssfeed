@@ -1,38 +1,32 @@
 # Contributing to davidhome-rssfeed
 
-Thank you for considering contributing to davidhome-rssfeed! We welcome contributions from everyone. Here are some guidelines to help you get started.
+Open a GitHub pull request against `main` with a description of the change and the tests you ran. Maintainers review pull requests before merging.
 
-## How to Contribute
+## Local verification
 
-1. **Fork the repository**: Click the "Fork" button.
+Use a full Git checkout, the .NET 10 SDK, and the .NET and ASP.NET Core runtimes for both 8 and 10. Run these commands from the repository root.
 
-2. **Clone your fork**: Clone your forked repository to your local machine using the following command:
-    ```sh
-    git clone https://example.com/your-username/davidhome-rssfeed.git
-    ```
+```bash
+dotnet restore DavidHome.RssFeed.sln --locked-mode
+dotnet build DavidHome.RssFeed.sln -c Release --no-restore
+DOTNET_ROLL_FORWARD=LatestPatch dotnet test tests/DavidHome.RssFeed.Tests/DavidHome.RssFeed.Tests.csproj \
+  -c Release --no-build --no-restore --logger "trx;LogFilePrefix=cms-adapters" --results-directory TestResults
+dotnet pack DavidHome.RssFeed.sln -c Release --no-build --no-restore -o out
+```
 
-3. **Create a branch**: Create a new branch for your changes. Use a descriptive name for your branch.
-    ```sh
-    git checkout -b my-feature-branch
-    ```
+For the browser checks, use Linux x64 with Docker and Node.js 22 or newer. The runner starts disposable SQL Server and Azurite containers and exercises each site in Chromium and Firefox. On a clean runner, install the Playwright system dependencies first. [Alloy browser prerequisites and scenarios](tests/Alloy/README.md)
 
-4. **Make your changes**: Make your changes to the codebase. Ensure your code follows the project's coding standards and includes appropriate tests.
+```bash
+npm ci --prefix tests/Alloy/browser
+tests/Alloy/browser/node_modules/.bin/playwright install-deps chromium firefox
+bash tests/Alloy/run.sh 12
+bash tests/Alloy/run.sh 13
+```
 
-5. **Commit your changes**: Commit your changes with a clear and concise commit message.
-    ```sh
-    git add .
-    git commit -m "Add feature X"
-    ```
+## GitHub Actions and publication
 
-6. **Push to your fork**: Push your changes to your forked repository.
-    ```sh
-    git push origin my-feature-branch
-    ```
+Pull requests and branch pushes run the unit suite, both Alloy browser jobs, and a check that all nine packages share the GitVersion version. Actions retains the NuGet packages and TRX results for seven days. [CI and release workflow](.github/workflows/ci.yml)
 
-7. **Create a Merge Request**: Go to the original repository and create a merge request from your forked repository. Provide a clear description of your changes and why they are necessary.
+Every successful branch push publishes the tested packages to NuGet.org, including prereleases from development branches. Before the first publish, a repository administrator must create the `production` GitHub environment and add its `NUGET_ORG_API_KEY` secret with push access to all nine package IDs.
 
-## Code Review Process
-
-- All submissions will be reviewed by the project maintainers.
-- Feedback will be provided, and changes may be requested.
-- Once your changes are approved, they will be merged into the main branch.
+On a successful default-branch push, publication is followed by a GitHub Release named `Release <MajorMinorPatch>`, using that GitVersion tag, the triggering commit, and the contents of `CHANGELOG`. Tag pushes are excluded from the workflow. Rerunning a partially completed publication skips package versions already uploaded. A release retry accepts an existing matching release and fails if its tag belongs to a different commit.

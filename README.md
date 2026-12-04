@@ -1,5 +1,7 @@
 # DavidHome.RssFeed
 
+For local unit and Alloy browser tests, package verification, and the GitHub release process, see the [contributor guide](CONTRIBUTING.md).
+
 ## Packages you need
 - `DavidHome.RssFeed` is the base library that contains builders, processors, discovery contracts and models.
 - `DavidHome.RssFeed.Optimizely.CMS12` integrates Optimizely CMS12 (.NET 8).
