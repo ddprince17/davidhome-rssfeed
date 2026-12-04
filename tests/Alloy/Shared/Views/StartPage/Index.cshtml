@@ -1,0 +1,10 @@
+@model StartPage
+@inject IContentLoader Content
+<h1>@Model.Name</h1>
+@Html.PropertyFor(page => page.MainBody)
+<nav aria-label="News archives">
+    @foreach (var archive in Content.GetChildren<NewsPage>(Model.ContentLink, Model.Language))
+    {
+        <a href="@Url.ContentUrl(archive.ContentLink)">@archive.Name</a>
+    }
+</nav>

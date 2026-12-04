@@ -1,0 +1,6 @@
+@model StandardPage
+<article>
+    <h1>@Model.Name</h1>
+    @Html.PropertyFor(page => page.MainBody)
+    @Html.PropertyFor(page => page.MainContentArea)
+</article>

@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <RootNamespace>Alloy</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>14</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/**/*.cs" />
+    <Content Include="../Shared/appsettings.json" Link="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../Shared/Views/**/*.cshtml" Link="Views/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="../Shared/wwwroot/**/*" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="EPiServer.CMS" />
+    <ProjectReference Include="../../../src/DavidHome.RssFeed.Storage.AzureBlob/DavidHome.RssFeed.Storage.AzureBlob.csproj" />
+  </ItemGroup>
+</Project>

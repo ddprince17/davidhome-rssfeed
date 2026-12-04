@@ -1,0 +1,12 @@
+@model NewsPage
+@inject IContentLoader Content
+@inject IUrlResolver UrlResolver
+<h1>@Model.Name</h1>
+@Html.PropertyFor(page => page.MainBody)
+<p><a href="@UrlResolver.GetPartialRoutedUrl(new RssFeedRoutedData { FeedId = Model.ContentGuid.ToString("N") })">Subscribe to Alloy News</a></p>
+<ul>
+    @foreach (var article in Content.GetChildren<ArticlePage>(Model.ContentLink, Model.Language).OrderByDescending(page => page.StartPublish))
+    {
+        <li><a href="@Url.ContentUrl(article.ContentLink)">@article.Name</a></li>
+    }
+</ul>

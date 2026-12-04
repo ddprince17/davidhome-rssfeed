@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <Import Project="../Alloy.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../../src/DavidHome.RssFeed.Optimizely.CMS13/DavidHome.RssFeed.Optimizely.CMS13.csproj" />
+    <PackageReference Include="EPiServer.Cms.UI.AspNetIdentity" />
+  </ItemGroup>
+</Project>
