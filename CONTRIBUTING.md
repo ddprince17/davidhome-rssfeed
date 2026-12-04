@@ -27,6 +27,20 @@ bash tests/Alloy/run.sh 13
 
 Pull requests and branch pushes run the unit suite, both Alloy browser jobs, and a check that all nine packages share the GitVersion version. Actions retains the NuGet packages and TRX results for seven days. [CI and release workflow](.github/workflows/ci.yml)
 
-Every successful branch push publishes the tested packages to NuGet.org, including prereleases from development branches. Before the first publish, set `NUGET_ORG_API_KEY` as a repository Actions secret or a secret in the `production` environment. The key needs push access to all nine package IDs. GitHub creates `production` when the job first references it if the environment does not yet exist. Create it in advance to configure an environment secret or deployment protections before the first run. [Managing deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+Every successful branch push publishes the tested packages to NuGet.org, including prereleases from development branches. The publish job uses the GitHub `production` environment and exchanges its OIDC token for a short-lived NuGet key immediately before uploading the packages.
+
+Before the first publish, sign in to NuGet.org as `ddprince` and create a GitHub Actions trusted publishing policy with the following settings. [NuGet Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
+
+| Policy field | Value |
+| --- | --- |
+| NuGet package owner | `ddprince` |
+| GitHub repository owner | `ddprince17` |
+| GitHub repository | `davidhome-rssfeed` |
+| Workflow filename | `ci.yml` |
+| Environment | `production` |
+| Package ID glob | `DavidHome.RssFeed*` |
+| Scope | Push new packages and package versions |
+
+The scope covers the first publication of the CMS 12 and CMS 13 adapter IDs and new versions of the seven existing IDs. GitHub creates `production` when the job first references it. To apply deployment protections to the first run, configure the environment in advance. [Managing deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 
 On a successful default-branch push, publication is followed by a GitHub Release named `Release <MajorMinorPatch>`, using that GitVersion tag, the triggering commit, and the contents of `CHANGELOG`. Tag pushes are excluded from the workflow. Rerunning a partially completed publication skips package versions already uploaded. A release retry accepts an existing matching release and fails if its tag belongs to a different commit.
