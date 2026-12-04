@@ -4,11 +4,14 @@ using DavidHome.RssFeed.Optimizely.Helpers;
 using EPiServer.Core;
 using EPiServer.Web.Mvc.Html;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.ViewEngines;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace DavidHome.RssFeed.Optimizely.Services;
 
@@ -29,30 +32,41 @@ public class OptimizelyContentAreaService : IOptimizelyContentAreaService
 
     public virtual string? RenderAsString(object? model, IEnumerable<KeyValuePair<string, object?>>? routeValues = null)
     {
-        var contentArea = model as ContentArea;
-        RouteValueDictionary routeData = new();
-        
+        using var scope = _serviceProvider.CreateScope();
+        var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var routeData = new RouteData();
         if (routeValues != null)
         {
             foreach (var (key, value) in routeValues)
             {
-                routeData.Add(key, value);
+                routeData.Values.Add(key, value);
             }
         }
-        
-        using var serviceScope = _serviceProvider.CreateScope();
-        var httpContext = new DefaultHttpContext { RequestServices = serviceScope.ServiceProvider, Request = { RouteValues = routeData } };
-        var stringBuilder = new StringBuilder();
-        using var writer = new HtmlStringWriter(stringBuilder);
-        var viewContext = new ViewContext
+        http.Request.RouteValues = routeData.Values;
+
+        var area = model as ContentArea;
+        var action = new ActionContext(http, routeData, new ActionDescriptor());
+        var view = new ContentAreaView(_htmlHelper, _contentAreaRenderer, area);
+        var viewData = new ViewDataDictionary(_htmlHelper.MetadataProvider, action.ModelState) { Model = area };
+        var tempData = new TempDataDictionary(http, _tempDataProvider);
+        var options = scope.ServiceProvider.GetRequiredService<IOptions<MvcViewOptions>>().Value;
+        var buffer = new StringBuilder();
+        using var writer = new HtmlStringWriter(buffer);
+        var context = new ViewContext(action, view, viewData, tempData, writer, options.HtmlHelperOptions);
+        view.RenderAsync(context).GetAwaiter().GetResult();
+        return buffer.ToString();
+    }
+
+    // MVC copies the parent view and its ViewData when a CMS block invokes a view component.
+    private sealed class ContentAreaView(IHtmlHelper helper, ContentAreaRenderer renderer, ContentArea? area) : IView
+    {
+        public string Path => string.Empty;
+
+        public Task RenderAsync(ViewContext context)
         {
-            Writer = writer, HttpContext = httpContext, RouteData = new RouteData(), ActionDescriptor = new ActionDescriptor(),
-            TempData = new TempDataDictionary(httpContext, _tempDataProvider)
-        };
-
-        (_htmlHelper as IViewContextAware)?.Contextualize(viewContext);
-        _contentAreaRenderer.Render(_htmlHelper, contentArea);
-
-        return stringBuilder.ToString();
+            (helper as IViewContextAware)?.Contextualize(context);
+            renderer.Render(helper, area);
+            return Task.CompletedTask;
+        }
     }
 }
