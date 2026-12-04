@@ -26,10 +26,11 @@ public static class OptimizelyRssFeedServiceBuilderExtensions
         var genericTypeName = genericType.Name;
         var rssFeedConfiguration = configuration
             .GetSection(nameof(DavidHome))
-            .GetSection(nameof(DavidHome.RssFeed))
-            .GetSection(genericTypeName);
+            .GetSection(nameof(DavidHome.RssFeed));
 
-        serviceBuilder.Services.Configure<RssFeedOptimizelyOptions>(genericTypeName, rssFeedConfiguration);
+        serviceBuilder.Services
+            .Configure<RssFeedOptimizelyOptions>(genericTypeName, rssFeedConfiguration)
+            .Configure<RssFeedOptimizelyOptions>(genericTypeName, rssFeedConfiguration.GetSection(genericTypeName));
 
         // This service only needs to be added once.
         serviceBuilder.Services.TryAddTransient(typeof(IRssFeedDiscoveryService), typeof(OptimizelyRssFeedDiscoveryService));
@@ -69,12 +70,12 @@ public static class OptimizelyRssFeedServiceBuilderExtensions
 
     private static void RegisterAllOfDefined(this IServiceCollection services, IReadOnlyCollection<Type> assemblyTypes, Type serviceType, Type baseServiceType)
     {
-        var definedServices = assemblyTypes.Where(type => type.IsAssignableTo(serviceType));
+        var definedServices = assemblyTypes.Where(type => !type.IsAbstract && !type.ContainsGenericParameters && type.IsAssignableTo(serviceType));
 
         foreach (var implementationType in definedServices)
         {
             services.AddTransient(serviceType, implementationType);
-            services.AddTransient(baseServiceType, provider => provider.GetRequiredService(serviceType));
+            services.AddTransient(baseServiceType, implementationType);
         }
     }
 }

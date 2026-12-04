@@ -150,9 +150,10 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
 
     private Type? GetFeedItemType(Type? feedContainerType, Type routerType)
     {
-        var inheritedContainerInterface = feedContainerType?.GetInterfaces().FirstOrDefault(type => type.IsAssignableTo(typeof(IRssFeedSourceContainer)));
+        var inheritedContainerInterface = feedContainerType?.GetInterfaces().FirstOrDefault(type =>
+            type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(IRssFeedSourceContainer<>));
 
-        if (inheritedContainerInterface is { IsConstructedGenericType: true })
+        if (inheritedContainerInterface is not null)
         {
             return inheritedContainerInterface.GenericTypeArguments.First();
         }
