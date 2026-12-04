@@ -50,8 +50,8 @@ public class OptimizelyContentService : IOptimizelyContentService
             return null;
         }
 
-        var categories = native is ICategorizable categorized
-            ? categorized.Category.Select(id => _categories.Get(id)?.Name).OfType<string>().ToArray() : [];
+        var categories = native is ICategorizable { Category: { } categoryIds }
+            ? categoryIds.Select(id => _categories.Get(id)?.Name).OfType<string>().ToArray() : [];
         return new(native.ContentGuid.ToString("N"), native.Name, _urlResolver.GetUrl(native),
             (native as IVersionable)?.StartPublish, categories);
     }
