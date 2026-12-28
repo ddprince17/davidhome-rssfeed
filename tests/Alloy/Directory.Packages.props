@@ -1,0 +1,19 @@
+<Project>
+  <Import Project="../Directory.Packages.props" />
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <PackageVersion Include="EPiServer.CMS" Version="12.34.7" />
+    <PackageVersion Update="EPiServer.CMS.AspNetCore;EPiServer.Cms.AspNetCore.HtmlHelpers;EPiServer.CMS.Core;EPiServer.CMS.AspNetCore.Templating" Version="12.24.0" />
+    <PackageVersion Update="SixLabors.ImageSharp" Version="2.1.13" />
+    <PackageVersion Update="Microsoft.Data.SqlClient" Version="5.2.3" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageVersion Include="EPiServer.CMS;EPiServer.Cms.UI.AspNetIdentity" Version="13.0.0" />
+    <PackageVersion Update="System.ServiceModel.Syndication" Version="10.0.2" />
+    <PackageVersion Include="SixLabors.ImageSharp" Version="3.2.1" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageVersion Update="Microsoft.Extensions.Azure" Version="1.13.1" />
+  </ItemGroup>
+</Project>

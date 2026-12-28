@@ -1,0 +1,8 @@
+:root { color-scheme: light; font: 17px/1.6 system-ui, sans-serif; color: #203338; background: #f6f8f7; }
+body { margin: 0; }
+header { background: #123e43; padding: 1rem max(1.5rem, calc((100% - 48rem) / 2)); }
+header a { color: white; font-size: 1.5rem; font-weight: 700; text-decoration: none; }
+main { max-width: 48rem; margin: 3rem auto; padding: 0 1.5rem; }
+h1 { line-height: 1.15; }
+a { color: #006064; }
+aside { border-left: .25rem solid #429684; padding-left: 1rem; }

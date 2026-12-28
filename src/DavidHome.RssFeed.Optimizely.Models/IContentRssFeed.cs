@@ -1,9 +1,7 @@
-﻿using EPiServer.Core;
-
 namespace DavidHome.RssFeed.Optimizely.Models;
 
+/// <summary>Keeps the source model available to the selected CMS adapter.</summary>
 public interface IContentRssFeed
 {
-    // ReSharper disable once SuspiciousTypeConversion.Global - Under certain circumstances, this cast is right.
-    IContent? Content => this as IContent;
+    object? Content => this;
 }

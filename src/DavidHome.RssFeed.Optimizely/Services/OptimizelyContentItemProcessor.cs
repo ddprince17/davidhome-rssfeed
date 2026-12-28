@@ -1,4 +1,4 @@
-﻿using System.ServiceModel.Syndication;
+using System.ServiceModel.Syndication;
 using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Contracts.Extensions;
 using DavidHome.RssFeed.Models;
@@ -6,28 +6,20 @@ using DavidHome.RssFeed.Optimizely.Contracts;
 using DavidHome.RssFeed.Optimizely.Models;
 using DavidHome.RssFeed.Optimizely.Models.Extensions;
 using DavidHome.RssFeed.Optimizely.Models.Options;
-using EPiServer.Core;
-using EPiServer.DataAbstraction;
-using EPiServer.Web.Routing;
 using Microsoft.Extensions.Options;
 
 namespace DavidHome.RssFeed.Optimizely.Services;
 
 public class OptimizelyContentItemProcessor : OptimizelyProcessorBase, IRssFeedItemProcessor
 {
-    private readonly CategoryRepository _categoryRepository;
-    private readonly IContentVersionRepository _contentVersionRepository;
     private readonly IOptionsMonitor<RssFeedOptimizelyOptions> _feedOptions;
     private readonly IOptimizelyContentService _optimizelyContentService;
 
     private RssFeedOptimizelyOptions DefaultFeedOptions => _feedOptions.CurrentValue;
     private RssFeedOptimizelyOptions ContainerFeedOptions(string? containerName) => _feedOptions.Get(containerName);
 
-    public OptimizelyContentItemProcessor(IUrlResolver urlResolver, CategoryRepository categoryRepository, IContentVersionRepository contentVersionRepository,
-        IOptionsMonitor<RssFeedOptimizelyOptions> feedOptions, IOptimizelyContentService optimizelyContentService) : base(urlResolver)
+    public OptimizelyContentItemProcessor(IOptionsMonitor<RssFeedOptimizelyOptions> feedOptions, IOptimizelyContentService optimizelyContentService) : base(optimizelyContentService)
     {
-        _categoryRepository = categoryRepository;
-        _contentVersionRepository = contentVersionRepository;
         _feedOptions = feedOptions;
         _optimizelyContentService = optimizelyContentService;
     }
@@ -56,27 +48,22 @@ public class OptimizelyContentItemProcessor : OptimizelyProcessorBase, IRssFeedI
     public Task PostProcess(IRssFeedBase? feedModel, object? syndicationModel)
     {
         // ReSharper disable once SuspiciousTypeConversion.Global -> This is expected and enforced in the initialization.
-        if (feedModel is not IContentRssFeed { Content: IVersionable versionable } || syndicationModel is not SyndicationItem syndicationItem)
+        if (GetDetails(feedModel) is not { } details || syndicationModel is not SyndicationItem syndicationItem)
         {
             return Task.CompletedTask;
         }
 
-        if (versionable.StartPublish != null)
+        if (details.Published != null)
         {
-            syndicationItem.PublishDate = versionable.StartPublish.Value.ToUniversalTime();
+            syndicationItem.PublishDate = details.Published.Value.ToUniversalTime();
         }
 
         return Task.CompletedTask;
     }
 
-    private void AddItemCategories(IRssFeedItem? rssFeedItem, IContent? content)
+    private void AddItemCategories(IRssFeedItem? rssFeedItem, object? content)
     {
-        var categories = content is ICategorizable categorizable
-            ? categorizable.Category
-                .Select(x => _categoryRepository.Get(x))
-                .Where(category => category != null)
-                .Select(category => new SyndicationCategory(category.Name))
-            : [];
+        var categories = (_optimizelyContentService.GetDetails(content)?.Categories ?? []).Select(name => new SyndicationCategory(name));
 
         // We're just making sure we aren't adding the same categories twice.
         // Optimizely seems to be keeping ignored properties with their values intact throughout the whole application lifecycle.
@@ -89,7 +76,7 @@ public class OptimizelyContentItemProcessor : OptimizelyProcessorBase, IRssFeedI
         }
     }
 
-    private void SetFeedItemContent(IRssFeedItem? rssFeedItem, IContent? content)
+    private void SetFeedItemContent(IRssFeedItem? rssFeedItem, object? content)
     {
         Type? containerType = null;
 
@@ -110,28 +97,6 @@ public class OptimizelyContentItemProcessor : OptimizelyProcessorBase, IRssFeedI
 
         rssFeedItem?.RssContent = new TextSyndicationContent(contentHtml.Ellipsis(contentMaxLength), TextSyndicationContentKind.Html);
     }
-
-
-
-    private ICollection<SyndicationPerson?> CreateContentAuthors(IContent content)
-    {
-        var versionFilter = new VersionFilter
-        {
-            ContentLink = content.ContentLink, Statuses = [VersionStatus.Published, VersionStatus.PreviouslyPublished], ExcludeDeleted = true
-        };
-
-        if (content is ILocalizable localizable)
-        {
-            versionFilter.Languages = [localizable.Language];
-        }
-
-        var contentVersions = _contentVersionRepository.List(versionFilter, 0, int.MaxValue, out _);
-        // A syndication person requires an email address. This is not what the SavedBy contains. 
-        // var contentAuthors = contentVersions.Select(version => version.SavedBy).Distinct().Select(name => new SyndicationPerson(name));
-
-        throw new NotImplementedException();
-    }
-
     public void TransformSource(ref IRssFeedSourceBase? feedModel)
     {
         feedModel = feedModel?.TransformToFeedItem();

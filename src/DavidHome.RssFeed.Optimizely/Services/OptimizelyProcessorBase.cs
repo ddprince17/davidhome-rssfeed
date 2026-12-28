@@ -1,41 +1,31 @@
-﻿using DavidHome.RssFeed.Models;
+using DavidHome.RssFeed.Models;
 using DavidHome.RssFeed.Optimizely.Models;
-using EPiServer.Web.Routing;
+using DavidHome.RssFeed.Optimizely.Contracts;
 
 namespace DavidHome.RssFeed.Optimizely.Services;
 
-public abstract class OptimizelyProcessorBase
+public abstract class OptimizelyProcessorBase(IOptimizelyContentService contentService)
 {
-    private readonly IUrlResolver _urlResolver;
+    protected RssContentDetails? GetDetails(IRssFeedBase? model) =>
+        model is IContentRssFeed content ? contentService.GetDetails(content.Content) : null;
 
-    public OptimizelyProcessorBase(IUrlResolver urlResolver)
+    protected void ProcessCommonOptimizelyProperties(IRssFeedBase? model)
     {
-        _urlResolver = urlResolver;
-    }
-
-    protected void ProcessCommonOptimizelyProperties(IRssFeedBase? feedModel)
-    {
-        // ReSharper disable once SuspiciousTypeConversion.Global - This is expected and enforced in the initialization.
-        if (feedModel is not IContentRssFeed contentRssFeed)
+        if (model is null || GetDetails(model) is not { } details)
         {
             return;
         }
 
-        var content = contentRssFeed.Content;
-        var contentUrl = _urlResolver.GetUrl(content);
-
-        // Assuming this is absolute. Technically it should if the scheduled job is not running under the http context of the user.
-        if (Uri.TryCreate(contentUrl, UriKind.Absolute, out var uri))
+        if (Uri.TryCreate(details.Url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
         {
-            feedModel.RssAlternateLink = uri;
-            feedModel.RssId = uri.ToString();
+            model.RssAlternateLink = uri;
+            model.RssId = uri.ToString();
+        }
+        if (string.IsNullOrEmpty(model.RssId))
+        {
+            model.RssId = details.Id;
         }
 
-        if (string.IsNullOrEmpty(feedModel.RssId))
-        {
-            feedModel.RssId = content?.ContentGuid.ToString("N");
-        }
-
-        feedModel.RssTitle = content?.Name;
+        model.RssTitle = details.Name;
     }
 }

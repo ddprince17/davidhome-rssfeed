@@ -2,6 +2,10 @@ using DavidHome.RssFeed.Contracts;
 using EPiServer.DataAbstraction;
 using EPiServer.Scheduler;
 
+#if CMS12
+using ScheduledJobAttribute = EPiServer.PlugIn.ScheduledPlugInAttribute;
+#endif
+
 namespace DavidHome.RssFeed.Optimizely.Jobs;
 
 [ScheduledJob(DisplayName = "DavidHome - RSS Feed Generator", Description = "Generates the RSS feed for the website.", Restartable = true,

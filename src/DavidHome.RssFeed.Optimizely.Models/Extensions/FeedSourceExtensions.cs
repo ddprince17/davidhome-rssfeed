@@ -1,7 +1,6 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using System.ServiceModel.Syndication;
 using DavidHome.RssFeed.Models;
-using EPiServer.Core;
 
 namespace DavidHome.RssFeed.Optimizely.Models.Extensions;
 
@@ -14,9 +13,9 @@ public static class FeedSourceExtensions
         {
             return sourceFeedBase switch
             {
-                IContent sourceContent => new ContentRssFeedItem { Content = sourceContent, ContainerType = sourceFeedBase.GetFeedSourceItemContainerType() },
                 IRssFeedItem existingRssFeedItem and IContentRssFeed => existingRssFeedItem,
-                _ => throw new ArgumentOutOfRangeException(nameof(sourceFeedBase), sourceFeedBase, $"Could not retrieve Optimizely '{nameof(IContent)}' from the feed source item.")
+                IContentRssFeed { Content: { } sourceContent } => new ContentRssFeedItem { Content = sourceContent, ContainerType = sourceFeedBase.GetFeedSourceItemContainerType() },
+                _ => throw new ArgumentOutOfRangeException(nameof(sourceFeedBase), sourceFeedBase, $"Could not retrieve CMS content from the feed source item.")
             };
         }
 
@@ -25,15 +24,16 @@ public static class FeedSourceExtensions
         {
             return sourceFeedBase switch
             {
-                IContent sourceContent => new ContentRssFeedContainer(sourceContent),
                 IRssFeedContainer existingRssFeedContainer and IContentRssFeed => existingRssFeedContainer,
-                _ => throw new ArgumentOutOfRangeException(nameof(sourceFeedBase), sourceFeedBase, $"Could not retrieve Optimizely '{nameof(IContent)}' from the feed source container.")
+                IContentRssFeed { Content: { } sourceContent } => new ContentRssFeedContainer(sourceContent),
+                _ => throw new ArgumentOutOfRangeException(nameof(sourceFeedBase), sourceFeedBase, $"Could not retrieve CMS content from the feed source container.")
             };
         }
 
         private Type? GetFeedSourceItemContainerType()
         {
-            var feedItemType = sourceFeedBase?.GetType().GetInterfaces().FirstOrDefault(type => type.IsAssignableTo(typeof(IRssFeedSourceItem)));
+            var feedItemType = sourceFeedBase?.GetType().GetInterfaces().FirstOrDefault(type =>
+                type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(IRssFeedSourceItem<>));
             Type? containerType = null;
 
             if (feedItemType is { IsConstructedGenericType: true })
@@ -54,7 +54,7 @@ public static class FeedSourceExtensions
         public SyndicationContent? RssContent { get; set; }
         public ICollection<SyndicationCategory?>? RssCategories { get; set; }
         public ICollection<SyndicationPerson?>? RssAuthors { get; set; }
-        public required IContent Content { get; init; }
+        public required object Content { get; init; }
         public Type? ContainerType { get; init; }
     }
 
@@ -66,9 +66,9 @@ public static class FeedSourceExtensions
         public DateTimeOffset? RssLastUpdatedTime { get; set; }
         public string? RssInternalId { get; set; }
         public string? RssDescription { get; set; }
-        public IContent Content { get; }
+        public object Content { get; }
 
-        public ContentRssFeedContainer(IContent content)
+        public ContentRssFeedContainer(object content)
         {
             Content = content;
         }
