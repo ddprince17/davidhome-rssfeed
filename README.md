@@ -8,20 +8,29 @@ For local unit and Alloy browser tests, package verification, and the GitHub rel
 - `DavidHome.RssFeed.Optimizely.CMS13` integrates Optimizely CMS13 (.NET 10).
 - `DavidHome.RssFeed.Optimizely` contains the shared processors and is included by either adapter.
 - `DavidHome.RssFeed.Storage.AzureBlob` persists generated feeds in Azure Blob Storage.
+- The CMS adapters include their matching [JobLogger](https://github.com/ddprince17/davidhome-optimizely-joblogger) integration starting in 4.1. The shared RSS library references only JobLogger.Contracts and its models. It runs without Optimizely CMS.
 
 Use the 4.x release line for every RSSFeed package. Install one CMS adapter plus the storage provider you require. See [CMS adapter migration](docs/cms-adapters.md) when upgrading from 2.x or 3.x.
 
 ## Registering the services
-Add the feed services during startup. This example uses CMS13; use `AddOptimizelyCms12FeedIntegration` for CMS12:
+Register JobLogger once in the CMS host and choose at least one log store. The example uses the site's blob account for logs and feeds in separate containers. If the site already configures JobLogger, keep that registration. Use `AddOptimizelyCms12FeedIntegration` for CMS 12.
 
 ```csharp
 using DavidHome.RssFeed.Contracts;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-public class Startup
+public class Startup(IConfiguration configuration)
 {
+    private IConfiguration Configuration { get; } = configuration;
+
     public void ConfigureServices(IServiceCollection services)
     {
+        services.AddDavidHomeJobLogger(Configuration)
+            .AddAzureBlobStorage(options => options.ConnectionString =
+                Configuration.GetConnectionString("EPiServerAzureBlobs")
+                ?? throw new InvalidOperationException("Configure the blob account."));
+
         services
             .AddDavidHomeRssFeed(Configuration)
             .AddOptimizelyCms13FeedIntegration(Configuration)
@@ -30,7 +39,7 @@ public class Startup
             .AddContentPageFeed<ArticleFeedContainerPage, ArticleFeedItemPage>(
                 Configuration,
                 new[] { typeof(ArticleFeedContainerPage).Assembly, typeof(ArticleFeedItemProcessor).Assembly })
-            // Optional storage provider(s).
+            // Choose one or more destinations for generated feeds.
             .AddAzureBlobStorage(Configuration.GetSection("ConnectionStrings:EPiServerAzureBlobs"));
     }
 
@@ -120,9 +129,15 @@ Also ensure the project references a recent `Microsoft.Extensions.Azure` package
 ## Building and publishing feeds
 Call `IRssFeedBuilder.BuildFeeds()` to generate feeds for every registered container. It returns an `IAsyncEnumerable<SyndicationFeedResult?>`, so you must `await foreach` the sequence and expect null entries whenever processors detect invalid data.
 
-The Optimizely package exposes a ready-to-use scheduled job (`RssFeedGeneratorScheduledJob`). Once the assembly is referenced, enable the job from the Optimizely admin UI to run feed generation on an interval. The job simply iterates the feeds and calls every registered `IRssFeedStorageProvider`:
+### Scheduled runs and reports
 
-`IRssFeedStorageProvider` implementations are multi-language and host aware starting in 2.0.0, so be sure to pass the `Language` and `HostNameIdentifier` values everywhere you call `Save` or `GetSavedStream`. The Azure Blob provider stores blobs under `<host>/<language>/<feedId>.xml`.
+Grant **JobLogger / ViewLogs** only to roles that should read execution logs. Start **DavidHome - RSS Feed Generator** in Scheduled Jobs. Its status link opens a live read-only Monaco report. Use **Stop** to request cancellation. In **History**, **View logs** reopens the same report for a completed, cancelled or failed run. The summary lists the outcome, execution ID and log stores. Successful runs also report how many localized feeds were generated and how many provider writes completed.
+
+The CMS adapter supplies `ReportScheduledJobBase<RssFeedGeneratorScheduledJob>` and a scoped `IJobLogger<RssFeedGeneratorScheduledJob>`. The shared method `builder.GenerateAsync(providers, logger, cancellationToken)` takes the running job's typed logger. It forwards that instance and the stop token to discovery, feed building and storage. A custom processor in the CMS host can inject the same typed logger within the execution scope.
+
+Custom builders, discovery services and storage providers may keep their 4.0 methods. Implement the new overloads accepting `ILogger` and `CancellationToken` to contribute messages and stop during I/O. Existing synchronous CMS calls and legacy provider operations finish before cancellation takes effect. An interrupted run can leave earlier writes in place. The Azure provider finishes serializing the XML before replacing each blob.
+
+`IRssFeedStorageProvider` implementations are language and host aware. Pass the `Language` and `HostNameIdentifier` values everywhere you call `Save` or `GetSavedStream`. The Azure Blob provider stores feeds under `<host>/<language>/<feedId>.xml` in `dhrssfeeds`. JobLogger's default private log container is `dhjoblogs`.
 
 ## Serving feeds to clients
 - Partial routing for each container is automatically registered when calling `AddContentPageFeed`. Visiting `/path/to/container/<FeedRelativeUrl>` returns the feed.

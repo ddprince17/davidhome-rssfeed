@@ -57,7 +57,7 @@ sql_id=$(docker run -d --rm --label "$label" -p 127.0.0.1::1433 \
     "${ALLOY_SQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}")
 blob_id=$(docker run -d --rm --label "$label" -p 127.0.0.1::10000 -e AZURITE_ACCOUNTS \
     "${ALLOY_AZURITE_IMAGE:-mcr.microsoft.com/azure-storage/azurite:3.35.0}" \
-    azurite-blob --blobHost 0.0.0.0)
+    azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck --disableTelemetry)
 sql_port=$(docker port "$sql_id" 1433/tcp)
 blob_port=$(docker port "$blob_id" 10000/tcp)
 sql() {

@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
     <RootNamespace>Alloy</RootNamespace>
+    <WarnOnPackingNonPackableProject>false</WarnOnPackingNonPackableProject>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>14</LangVersion>

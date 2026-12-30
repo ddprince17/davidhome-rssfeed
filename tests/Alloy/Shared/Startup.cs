@@ -25,6 +25,9 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment environme
         services.AddCmsAspNetIdentity<ApplicationUser>()
             .AddCms();
 
+        services.AddDavidHomeJobLogger(configuration)
+            .AddAzureBlobStorage(options => options.ConnectionString = configuration.GetConnectionString("EPiServerAzureBlobs")
+                ?? throw new InvalidOperationException("Configure the Alloy blob account."));
         var feeds = services.AddDavidHomeRssFeed(configuration);
 #if CMS12
         feeds.AddOptimizelyCms12FeedIntegration(configuration);

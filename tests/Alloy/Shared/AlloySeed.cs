@@ -1,4 +1,5 @@
 using System.Globalization;
+using DavidHome.Optimizely.JobLogger.Plugin;
 using EPiServer;
 using EPiServer.Cms.UI.AspNetIdentity;
 using EPiServer.Core;
@@ -22,6 +23,8 @@ public class AlloySeed(IContentRepository content, IPermanentLinkMapper links, I
     public async Task InitializeAsync(Uri siteUrl)
     {
         await EnsureEditorAsync();
+        await services.GetRequiredService<PermissionRepository>().SavePermissionsAsync(JobLogPermissions.ViewLogs,
+            [new SecurityEntity("WebAdmins", SecurityEntityType.Role)]);
         var home = Ensure<StartPage>("85ea6314-909b-4c27-a5fb-2d17bb751c00", ContentReference.RootPage, "Alloy",
             page => page.MainBody = new XhtmlString("<p>Product news from the Alloy team.</p>"));
         GrantEditorialAccess(home);

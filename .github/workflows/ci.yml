@@ -71,6 +71,8 @@ jobs:
             test -s "out/$id.$version.nupkg" || { echo "::error::Missing $id $version"; exit 1; }
           done
           echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Check shared package dependencies and CMS adapters
+        run: python3 tests/packaging/verify.py out
       - name: Retain packages
         if: ${{ !cancelled() && steps.pack.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

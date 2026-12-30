@@ -12,7 +12,10 @@ dotnet build DavidHome.RssFeed.sln -c Release --no-restore
 DOTNET_ROLL_FORWARD=LatestPatch dotnet test tests/DavidHome.RssFeed.Tests/DavidHome.RssFeed.Tests.csproj \
   -c Release --no-build --no-restore --logger "trx;LogFilePrefix=cms-adapters" --results-directory TestResults
 dotnet pack DavidHome.RssFeed.sln -c Release --no-build --no-restore -o out
+python3 tests/packaging/verify.py out
 ```
+
+The final check compares the restored dependency graphs with the package manifests. Only the CMS adapters may pull in native CMS packages or the JobLogger runtime. Each adapter must bring in its own JobLogger CMS version.
 
 For the browser checks, use Linux x64 with Docker and Node.js 22 or newer. The runner starts disposable SQL Server and Azurite containers and exercises each site in Chromium and Firefox. On a clean runner, install the Playwright system dependencies first. [Alloy browser prerequisites and scenarios](tests/Alloy/README.md)
 

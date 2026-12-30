@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.ServiceModel.Syndication;
+using DavidHome.Optimizely.JobLogger.Contracts;
+using DavidHome.Optimizely.JobLogger.Models;
 using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Models;
 using DavidHome.RssFeed.Optimizely.Controllers;
@@ -24,18 +26,28 @@ public class FeedDeliveryTests
         var id = Guid.NewGuid().ToString("N");
         var english = new SyndicationFeed { Id = "https://editorial.example/en/news" };
         var french = new SyndicationFeed { Id = "https://editorial.example/fr/nouvelles" };
-        var builder = Substitute.For<IRssFeedBuilder>();
-        builder.BuildFeeds().Returns(Feeds());
-        var first = Substitute.For<IRssFeedStorageProvider>();
-        var second = Substitute.For<IRssFeedStorageProvider>();
+        await using var report = new FeedJobReport();
+        var builder = new LegacyBuilder(Feeds());
+        var first = new LegacyStorage();
+        var second = new LegacyStorage();
 
-        new RssFeedGeneratorScheduledJob(builder, [first, second]).Execute();
+        var job = new RssFeedGeneratorScheduledJob(builder, [first, second], report.Logger);
+        var statuses = new List<string>();
+        job.StatusChanged += (_, args) => statuses.Add(args.Message);
+        var summary = await Task.Run(job.Execute);
+
+        Assert.AreEqual(1, statuses.Count);
+        StringAssert.Contains(statuses[0], $"/reports/{report.Logger.ExecutionId}");
+        StringAssert.Contains(summary, "RSS feeds generated: 2. Storage writes: 4.");
+        StringAssert.Contains(summary, "View logs (Test)");
+        StringAssert.Contains(summary, $"/reports/{report.Logger.ExecutionId}");
+        Assert.AreEqual(JobRunOutcome.Succeeded, report.Logger.Execution.Run!.Outcome);
 
         foreach (var provider in new[] { first, second })
         {
-            await provider.Received(1).Save(english, id, "en", CmsFeedFixture.SiteKey);
-            await provider.Received(1).Save(french, id, "fr", CmsFeedFixture.SiteKey);
-            await provider.ReceivedWithAnyArgs(2).Save(default);
+            Assert.AreEqual(2, provider.Writes.Count);
+            Assert.AreEqual((english, id, "en", CmsFeedFixture.SiteKey), provider.Writes[0]);
+            Assert.AreEqual((french, id, "fr", CmsFeedFixture.SiteKey), provider.Writes[1]);
         }
 
         async IAsyncEnumerable<SyndicationFeedResult?> Feeds()
@@ -45,6 +57,25 @@ public class FeedDeliveryTests
             yield return null;
             yield return new SyndicationFeedResult { Feed = french, Id = id, Language = "fr", HostNameIdentifier = CmsFeedFixture.SiteKey };
         }
+    }
+
+    // These 4.0 implementations exercise the default overloads used by existing consumers.
+    private sealed class LegacyBuilder(IAsyncEnumerable<SyndicationFeedResult?> results) : IRssFeedBuilder
+    {
+        public IAsyncEnumerable<SyndicationFeedResult?> BuildFeeds() => results;
+    }
+
+    private sealed class LegacyStorage : IRssFeedStorageProvider
+    {
+        public List<(SyndicationFeed? Feed, string? Id, string? Language, string? Host)> Writes { get; } = [];
+
+        public Task Save(SyndicationFeed? feed, string? internalId, string? language, string? hostNameIdentifier)
+        {
+            Writes.Add((feed, internalId, language, hostNameIdentifier));
+            return Task.CompletedTask;
+        }
+
+        public Task<Stream?> GetSavedStream(string id, string? language, string? hostNameIdentifier) => throw new NotSupportedException();
     }
 
     [TestMethod]

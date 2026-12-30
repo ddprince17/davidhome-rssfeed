@@ -2,6 +2,15 @@
   "version": 2,
   "dependencies": {
     "net10.0": {
+      "DavidHome.Optimizely.JobLogger.Contracts": {
+        "type": "Direct",
+        "requested": "[0.1.0-beta.30, )",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "UsZW/VjH3wacJmL1Qg6NX1tj1WCYz7ub9R5DJs7gxVDKCNCLOY/w+dF/VLaDVcoJ+/+qnpIfNRHHh42PkVt7lw==",
+        "dependencies": {
+          "DavidHome.Optimizely.JobLogger.Models": "0.1.0-beta.30"
+        }
+      },
       "GitVersion.MsBuild": {
         "type": "Direct",
         "requested": "[6.6.0, )",
@@ -10,25 +19,39 @@
       },
       "System.ServiceModel.Syndication": {
         "type": "Direct",
-        "requested": "[10.0.0, )",
-        "resolved": "10.0.0",
-        "contentHash": "HBrGaOQoEaDlMOykS/LfQr9BZ0pEF4SOcscH5oMpBF46+lqMMfgfat3Jm5SpW8IaDzzn/IakYjpWk3bEGSh1vA=="
+        "requested": "[10.0.2, )",
+        "resolved": "10.0.2",
+        "contentHash": "t28WU9anHmmRD5GHz5qBv/tokqDmU/Ksexz2DI6jAcoSX+p8VQ7rzHCxubDqK6baOtxEyza/oHECzBGi3rHyHQ=="
+      },
+      "DavidHome.Optimizely.JobLogger.Models": {
+        "type": "Transitive",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "0TLKKRss5vKHGarR1WrEMnRcdjfE9cN5y/8DHTqaaZCnHIIYmTLEtRBZErz4WqyD9DQZLG2V8NbwsW/MEp32Rg=="
       },
       "davidhome.rssfeed.contracts": {
         "type": "Project",
         "dependencies": {
           "DavidHome.RssFeed.Models": "[1.0.0, )",
-          "System.ServiceModel.Syndication": "[10.0.0, )"
+          "System.ServiceModel.Syndication": "[10.0.2, )"
         }
       },
       "davidhome.rssfeed.models": {
         "type": "Project",
         "dependencies": {
-          "System.ServiceModel.Syndication": "[10.0.0, )"
+          "System.ServiceModel.Syndication": "[10.0.2, )"
         }
       }
     },
     "net8.0": {
+      "DavidHome.Optimizely.JobLogger.Contracts": {
+        "type": "Direct",
+        "requested": "[0.1.0-beta.30, )",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "UsZW/VjH3wacJmL1Qg6NX1tj1WCYz7ub9R5DJs7gxVDKCNCLOY/w+dF/VLaDVcoJ+/+qnpIfNRHHh42PkVt7lw==",
+        "dependencies": {
+          "DavidHome.Optimizely.JobLogger.Models": "0.1.0-beta.30"
+        }
+      },
       "GitVersion.MsBuild": {
         "type": "Direct",
         "requested": "[6.6.0, )",
@@ -37,21 +60,26 @@
       },
       "System.ServiceModel.Syndication": {
         "type": "Direct",
-        "requested": "[10.0.0, )",
-        "resolved": "10.0.0",
-        "contentHash": "HBrGaOQoEaDlMOykS/LfQr9BZ0pEF4SOcscH5oMpBF46+lqMMfgfat3Jm5SpW8IaDzzn/IakYjpWk3bEGSh1vA=="
+        "requested": "[10.0.2, )",
+        "resolved": "10.0.2",
+        "contentHash": "t28WU9anHmmRD5GHz5qBv/tokqDmU/Ksexz2DI6jAcoSX+p8VQ7rzHCxubDqK6baOtxEyza/oHECzBGi3rHyHQ=="
+      },
+      "DavidHome.Optimizely.JobLogger.Models": {
+        "type": "Transitive",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "0TLKKRss5vKHGarR1WrEMnRcdjfE9cN5y/8DHTqaaZCnHIIYmTLEtRBZErz4WqyD9DQZLG2V8NbwsW/MEp32Rg=="
       },
       "davidhome.rssfeed.contracts": {
         "type": "Project",
         "dependencies": {
           "DavidHome.RssFeed.Models": "[1.0.0, )",
-          "System.ServiceModel.Syndication": "[10.0.0, )"
+          "System.ServiceModel.Syndication": "[10.0.2, )"
         }
       },
       "davidhome.rssfeed.models": {
         "type": "Project",
         "dependencies": {
-          "System.ServiceModel.Syndication": "[10.0.0, )"
+          "System.ServiceModel.Syndication": "[10.0.2, )"
         }
       }
     }

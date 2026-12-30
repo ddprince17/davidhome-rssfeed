@@ -28,29 +28,39 @@ public class BlobRssFeedStorageProvider : IRssFeedStorageProvider
         _feedOptions = feedOptions;
     }
 
-    public async Task Save(SyndicationFeed? feed, string? internalId = null, string? language = null, string? hostNameIdentifier = null)
+    public Task Save(SyndicationFeed? feed, string? internalId = null, string? language = null, string? hostNameIdentifier = null)
     {
-        var id = internalId ?? feed?.Id;
-
-        if (feed == null || string.IsNullOrEmpty(id))
+        if (feed is null || string.IsNullOrEmpty(internalId ?? feed.Id))
         {
-            _logger.LogError("Feed ID is null or empty. Feed cannot be saved under this situation since there is no unique identifier.");
-
-            return;
+            _logger.LogError("A feed and a unique feed ID are required to save a blob.");
+            return Task.CompletedTask;
         }
+
+        return Save(feed, internalId, language, hostNameIdentifier, _logger, CancellationToken.None);
+    }
+
+    public async Task Save(SyndicationFeed? feed, string? internalId, string? language, string? hostNameIdentifier, ILogger logger, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        // The reporting overload must not count an invalid feed as a successful write.
+        ArgumentNullException.ThrowIfNull(feed);
+        var id = internalId ?? feed.Id;
+        ArgumentException.ThrowIfNullOrEmpty(id);
 
         var blobPath = GetBlobPath(language, hostNameIdentifier, id);
         var blobClient = RssBlobContainer.GetBlobClient($"{blobPath}.xml");
         var rss20Formatter = feed.GetRss20Formatter(_feedOptions.CurrentValue.SerializeExtensionsAsAtom ?? false);
-        await using var blobStream = await blobClient.OpenWriteAsync(true);
-        await using var xmlTextWriter = new XmlTextWriter(blobStream, Encoding.Default);
+        // Finish serialization before replacing the current feed. A stopped job must not publish partial XML.
+        using var content = new MemoryStream();
+        using (var writer = XmlWriter.Create(content, new XmlWriterSettings { Encoding = Encoding.Default }))
+        {
+            rss20Formatter.WriteTo(writer);
+        }
 
-        rss20Formatter.WriteTo(xmlTextWriter);
-
-        // Making sure that the content is flushed to the stream before closing it.
-        await blobStream.FlushAsync();
-
-        _logger.LogInformation("Feed with ID {FeedId} has been saved successfully.", feed.Id);
+        cancellationToken.ThrowIfCancellationRequested();
+        content.Position = 0;
+        await blobClient.UploadAsync(content, overwrite: true, cancellationToken: cancellationToken);
+        logger.LogInformation("Feed with ID {FeedId} has been saved successfully.", id);
     }
 
     public async Task<Stream?> GetSavedStream(string id, string? language = null, string? hostNameIdentifier = null)

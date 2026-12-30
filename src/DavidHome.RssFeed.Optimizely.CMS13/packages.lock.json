@@ -2,6 +2,23 @@
   "version": 2,
   "dependencies": {
     "net10.0": {
+      "DavidHome.Optimizely.JobLogger.CMS13": {
+        "type": "Direct",
+        "requested": "[0.1.0-beta.30, )",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "DCgvYuvWRr9ql1Z1sCUWbZgYXbuaWoeERJfdCqM10I5P0e1Jvn6jQ7QrIbDrh/SPFbnhPaXnOzbYRQAsxxLE3A==",
+        "dependencies": {
+          "Azure.Storage.Blobs": "12.27.0",
+          "DavidHome.Optimizely.JobLogger.Core": "0.1.0-beta.30",
+          "DavidHome.Optimizely.JobLogger.Storage.AzureBlob": "0.1.0-beta.30",
+          "EPiServer.CMS.AspNetCore.Mvc": "[13.0.0, 14.0.0)",
+          "EPiServer.CMS.UI.Core": "[13.0.0, 14.0.0)",
+          "MailKit": "4.16.0",
+          "Microsoft.Extensions.Azure": "1.13.1",
+          "SixLabors.ImageSharp": "3.2.0",
+          "System.Security.Cryptography.Pkcs": "10.0.16"
+        }
+      },
       "EPiServer.Cms.AspNetCore.HtmlHelpers": {
         "type": "Direct",
         "requested": "[13.0.0, 14.0.0)",
@@ -35,6 +52,15 @@
           "System.Memory.Data": "8.0.1"
         }
       },
+      "Azure.Storage.Common": {
+        "type": "Transitive",
+        "resolved": "12.26.0",
+        "contentHash": "XaT6CDcSshZb7KaCTwc6m4EouZbLBg7ciOEpsJSdJCvkNsZJQCvPKw7V5TtXno19AA1NpwtsZriYque8mzbQVg==",
+        "dependencies": {
+          "Azure.Core": "1.50.0",
+          "System.IO.Hashing": "10.0.1"
+        }
+      },
       "BouncyCastle.Cryptography": {
         "type": "Transitive",
         "resolved": "2.6.2",
@@ -44,6 +70,29 @@
         "type": "Transitive",
         "resolved": "5.2.1",
         "contentHash": "wHARzQA695jwwKreOzNsq54KiGqKP38tv8hi8e2FXDEC/sA6BtrX90tVPDkOfVu13PbEzr00TCV8coikl+D1Iw=="
+      },
+      "DavidHome.Optimizely.JobLogger.Core": {
+        "type": "Transitive",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "f+N+l9z036LKVjtzcBNrnnJLXmcxOPtc495A5PA63q6CpnOpuRaNb51hhT694ox67j3NZKfGjBWm1zjKkb11OQ==",
+        "dependencies": {
+          "DavidHome.Optimizely.JobLogger.Contracts": "0.1.0-beta.30"
+        }
+      },
+      "DavidHome.Optimizely.JobLogger.Models": {
+        "type": "Transitive",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "0TLKKRss5vKHGarR1WrEMnRcdjfE9cN5y/8DHTqaaZCnHIIYmTLEtRBZErz4WqyD9DQZLG2V8NbwsW/MEp32Rg=="
+      },
+      "DavidHome.Optimizely.JobLogger.Storage.AzureBlob": {
+        "type": "Transitive",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "3wCuVR0I7Tof/WBut/GTd8V/olZKimfj1OlS0M0eM2yWHItcV4fBavNobNfnEbESqD7XUfPXSsaReyPz0HDR7w==",
+        "dependencies": {
+          "Azure.Storage.Blobs": "12.27.0",
+          "DavidHome.Optimizely.JobLogger.Core": "0.1.0-beta.30",
+          "Microsoft.Extensions.Azure": "1.13.1"
+        }
       },
       "EPiServer": {
         "type": "Transitive",
@@ -128,6 +177,54 @@
           "System.Security.Permissions": "10.0.2"
         }
       },
+      "EPiServer.Cms.Shell.UI": {
+        "type": "Transitive",
+        "resolved": "13.0.0",
+        "contentHash": "zAgnoY4mIvAuZofpWn80gr6AEZuiXe6ANdBxwiBjHcuRMJSpU14Y7n9j+l0DmrdqPqUPOLQoCb0C6VuqNqJBNw==",
+        "dependencies": {
+          "Azure.Identity": "1.17.1",
+          "Castle.Core": "[5.2.1, 6.0.0)",
+          "EPiServer.Cms.AspNetCore.Templating": "[13.0.0]",
+          "EPiServer.LinkAnalyzer": "[13.0.0]",
+          "EPiServer.MachineTranslation": "[13.0.0]",
+          "EPiServer.Turnstile.Contracts.Hmac": "[4.5.2, 5.0.0)",
+          "EPiServer.UI": "[13.0.0]",
+          "MailKit": "[4.15.1, 5.0.0)",
+          "Microsoft.Data.SqlClient": "[6.1.4, 7.0.0)",
+          "Microsoft.Extensions.DependencyModel": "10.0.2",
+          "Microsoft.Extensions.Http.Resilience": "10.2.0",
+          "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.15.0",
+          "Reinforced.Typings": "[1.6.7, 2.0.0)",
+          "SixLabors.ImageSharp": "[3.1.12, 4.0.0)",
+          "System.IO.Packaging": "10.0.2",
+          "System.Security.Permissions": "10.0.2",
+          "System.ServiceModel.Syndication": "10.0.2"
+        }
+      },
+      "EPiServer.Cms.UI.Core": {
+        "type": "Transitive",
+        "resolved": "13.0.0",
+        "contentHash": "KIPMdFE5emkPb2dCAwHkSp4gDn98yZBGDsjEQGoHd3nID5GRq+Ht0YuaEuC0WVFIzpR4sMGFlAZBx1L5uBN2OQ==",
+        "dependencies": {
+          "Azure.Identity": "1.17.1",
+          "Castle.Core": "[5.2.1, 6.0.0)",
+          "EPiServer.Cms.Shell.UI": "[13.0.0]",
+          "EPiServer.Shell": "[13.0.0]",
+          "EPiServer.Shell.UI": "[13.0.0]",
+          "EPiServer.Turnstile.Contracts.Hmac": "[4.5.2, 5.0.0)",
+          "EPiServer.UI": "[13.0.0]",
+          "MailKit": "[4.15.1, 5.0.0)",
+          "Microsoft.Data.SqlClient": "[6.1.4, 7.0.0)",
+          "Microsoft.Extensions.DependencyModel": "10.0.2",
+          "Microsoft.Extensions.Http.Resilience": "10.2.0",
+          "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.15.0",
+          "Reinforced.Typings": "[1.6.7, 2.0.0)",
+          "SixLabors.ImageSharp": "[3.1.12, 4.0.0)",
+          "System.IO.Packaging": "10.0.2",
+          "System.Security.Permissions": "10.0.2",
+          "System.ServiceModel.Syndication": "10.0.2"
+        }
+      },
       "EPiServer.Data": {
         "type": "Transitive",
         "resolved": "13.0.0",
@@ -202,6 +299,15 @@
         "resolved": "13.0.0",
         "contentHash": "c/WIwwbQV79MmPoDdxpt7fbCjpn0RfmxJ47i0iKZy1IB54sTqvQggEck1Am18nnqH6HNmgcp8n3CHZfp7auLWw=="
       },
+      "EPiServer.ImageLibrary.ImageSharp": {
+        "type": "Transitive",
+        "resolved": "13.0.0",
+        "contentHash": "rB2S50cM8LyGK9+uFWQd6zoPjSym/uMYUUVuv6eBDuNa7pnr2LXWy7eP9DmrOdMyZyv2mdtNHZ1AZXvri3+UNw==",
+        "dependencies": {
+          "EPiServer.ImageLibrary": "[13.0.0]",
+          "SixLabors.ImageSharp": "[3.1.12, 4.0.0)"
+        }
+      },
       "EPiServer.Licensing": {
         "type": "Transitive",
         "resolved": "13.0.0",
@@ -231,6 +337,88 @@
         "resolved": "13.0.0",
         "contentHash": "jcGVJFWZH0GeSOANi8gNsj6s7vKxyW+3mfUqcUIc5M6dHQ7bNA+UFlWQSzh3G0zwe/mrqSsoIdfXYTG2/P9/Pg=="
       },
+      "EPiServer.MachineTranslation": {
+        "type": "Transitive",
+        "resolved": "13.0.0",
+        "contentHash": "cvWONZ8PL0F+zilw8tYhpBXExFO9HWQfVcPVGZBrCnLq2x7qEThpOf7wO+21o1CmtTWgzH98AxZmaI99r889QQ==",
+        "dependencies": {
+          "Azure.Identity": "1.17.1",
+          "Castle.Core": "[5.2.1, 6.0.0)",
+          "EPiServer": "[13.0.0]",
+          "EPiServer.Framework": "[13.0.0]",
+          "EPiServer.Turnstile.Contracts.Hmac": "[4.5.2, 5.0.0)",
+          "MailKit": "[4.15.1, 5.0.0)",
+          "Microsoft.Data.SqlClient": "[6.1.4, 7.0.0)",
+          "Microsoft.Extensions.DependencyModel": "10.0.2",
+          "Microsoft.Extensions.Http.Resilience": "10.2.0",
+          "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.15.0",
+          "System.IO.Packaging": "10.0.2",
+          "System.Security.Permissions": "10.0.2"
+        }
+      },
+      "EPiServer.Shell": {
+        "type": "Transitive",
+        "resolved": "13.0.0",
+        "contentHash": "0u41EGlwO693coNFXx/SOAUc5Q9on6JW9A3EV+HJTBLzlONY03GUoFyAbBYIcWOwlgaCAI77iXihx6gvBrW/Hg==",
+        "dependencies": {
+          "Azure.Identity": "1.17.1",
+          "Castle.Core": "[5.2.1, 6.0.0)",
+          "EPiServer.Cms.AspNetCore.Routing": "[13.0.0]",
+          "EPiServer.ImageLibrary.ImageSharp": "[13.0.0]",
+          "MailKit": "[4.15.1, 5.0.0)",
+          "Microsoft.Data.SqlClient": "[6.1.4, 7.0.0)",
+          "Microsoft.Extensions.DependencyModel": "10.0.2",
+          "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.15.0",
+          "SixLabors.ImageSharp": "[3.1.12, 4.0.0)",
+          "System.IO.Packaging": "10.0.2",
+          "System.Security.Permissions": "10.0.2"
+        }
+      },
+      "EPiServer.Shell.UI": {
+        "type": "Transitive",
+        "resolved": "13.0.0",
+        "contentHash": "I4yZiAwpYciJggW0T1OCvOmZAxY06FAYTLajswTYxl0HYiIOs6E/7hAAu6mZAgj3sGYMcWOagPMR1yM5cKF1Zw==",
+        "dependencies": {
+          "Azure.Identity": "1.17.1",
+          "Castle.Core": "[5.2.1, 6.0.0)",
+          "EPiServer.Shell": "[13.0.0]",
+          "EPiServer.Telemetry": "[13.0.0]",
+          "MailKit": "[4.15.1, 5.0.0)",
+          "Microsoft.Data.SqlClient": "[6.1.4, 7.0.0)",
+          "Microsoft.Extensions.DependencyModel": "10.0.2",
+          "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.15.0",
+          "SixLabors.ImageSharp": "[3.1.12, 4.0.0)",
+          "System.IO.Packaging": "10.0.2",
+          "System.Security.Permissions": "10.0.2"
+        }
+      },
+      "EPiServer.Telemetry": {
+        "type": "Transitive",
+        "resolved": "13.0.0",
+        "contentHash": "jzPicgApA5YYssBFAXZyTwqr+Kjf7evWXXFKsVYCgbx1RKrfeIDD3aimmjuJ6gw/AQxIGCeRjq7w+vm9EU4rew=="
+      },
+      "EPiServer.Turnstile.Contracts.Hmac": {
+        "type": "Transitive",
+        "resolved": "4.5.2",
+        "contentHash": "4XaiYbN33wdfBOv98u8o42BDfJ0LBxWLK7kjym2rxzMg3/po21Rnzp/O0gI9PhGW9egFaHbbU9vfMCX2tj+4pQ=="
+      },
+      "EPiServer.UI": {
+        "type": "Transitive",
+        "resolved": "13.0.0",
+        "contentHash": "lOTeImIIW0GHeDpxpKPxipFYEfXsL9H8OnzQbXfMk36YIu0iwslWppR2THiLyGIBaA8lkT5fSDW5MrSBYS07Dw==",
+        "dependencies": {
+          "Azure.Identity": "1.17.1",
+          "Castle.Core": "[5.2.1, 6.0.0)",
+          "EPiServer.Shell.UI": "[13.0.0]",
+          "MailKit": "[4.15.1, 5.0.0)",
+          "Microsoft.Data.SqlClient": "[6.1.4, 7.0.0)",
+          "Microsoft.Extensions.DependencyModel": "10.0.2",
+          "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.15.0",
+          "SixLabors.ImageSharp": "[3.1.12, 4.0.0)",
+          "System.IO.Packaging": "10.0.2",
+          "System.Security.Permissions": "10.0.2"
+        }
+      },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "Transitive",
         "resolved": "8.0.0",
@@ -258,10 +446,76 @@
         "resolved": "6.0.2",
         "contentHash": "f+pRODTWX7Y67jXO3T5S2dIPZ9qMJNySjlZT/TKmWVNWe19N8jcWmHaqHnnchaq3gxEKv1SWVY5EFzOD06l41w=="
       },
+      "Microsoft.Extensions.AmbientMetadata.Application": {
+        "type": "Transitive",
+        "resolved": "10.2.0",
+        "contentHash": "CNrEjaOCZ8d1HtB0mvpiX4EWxLkee2xy+CsYXxmsEYJSFgw3OmF9pIhP/tCTeYBHhpsKJj5wM63G8IBFGxAcsw=="
+      },
+      "Microsoft.Extensions.Compliance.Abstractions": {
+        "type": "Transitive",
+        "resolved": "10.2.0",
+        "contentHash": "1a4xDAT6fRyP8t419q3WvWMmMslDTvI7OAZLWBhn5rysFG0bl5xFenTswd1xAbT/3u3mx4Xyb5bPx+V+18tJeQ=="
+      },
+      "Microsoft.Extensions.DependencyInjection.AutoActivation": {
+        "type": "Transitive",
+        "resolved": "10.2.0",
+        "contentHash": "Z/OI261l7LnxyODKPx0trQyIHFyicCR/akfn64lGOjPcf4FpAZ7ePAGl2HPvQBUBSNfPTF0gWeCfuFmyftMgYA=="
+      },
       "Microsoft.Extensions.DependencyModel": {
         "type": "Transitive",
         "resolved": "10.0.2",
         "contentHash": "DHXzj/FKmUDmhzw7AHbMXbNNcgO8Cb9PDbYOUDICjFAdIALy2WbC6pm+dFKiAUNtcYMucZu2iMVw1ef/sdcZFw=="
+      },
+      "Microsoft.Extensions.Diagnostics.ExceptionSummarization": {
+        "type": "Transitive",
+        "resolved": "10.2.0",
+        "contentHash": "3qMK1D40D10kb5TdBtFJpzz6/WH0NinWs68ZZS8jCFgHMXDiOjGiPOneMmIocCP/wnUUW4Hzf8lMsIE1xIGxDA=="
+      },
+      "Microsoft.Extensions.Http.Diagnostics": {
+        "type": "Transitive",
+        "resolved": "10.2.0",
+        "contentHash": "I0FBgF6yZRwYH9E3KQ2vHm80YZ7YBj+52GDsmOWXPBv/p15b/wUoNupV9kw3LnSNVsWMqlGbiuZgBnHpMwPh+Q==",
+        "dependencies": {
+          "Microsoft.Extensions.Telemetry": "10.2.0"
+        }
+      },
+      "Microsoft.Extensions.Http.Resilience": {
+        "type": "Transitive",
+        "resolved": "10.2.0",
+        "contentHash": "Lg+OjBW+ODDbM4Ax4LoERvQ1dqSZ8I2gQc2+B0/WOWl2+PunLJ3xb3x8MtHGfcb/Mp98RoMpwRKm6Aj9mzXwrA==",
+        "dependencies": {
+          "Microsoft.Extensions.Http.Diagnostics": "10.2.0",
+          "Microsoft.Extensions.Resilience": "10.2.0"
+        }
+      },
+      "Microsoft.Extensions.Resilience": {
+        "type": "Transitive",
+        "resolved": "10.2.0",
+        "contentHash": "v4WOdAOFxB3AcsUkZWNcHL3mYzs4KAPtHO8rkoQlFKOBoD3KyjjAL+h3tRwSK5i4UpF/yhxsQRY0JxKj4osxxw==",
+        "dependencies": {
+          "Microsoft.Extensions.Diagnostics.ExceptionSummarization": "10.2.0",
+          "Microsoft.Extensions.Telemetry.Abstractions": "10.2.0",
+          "Polly.Extensions": "8.4.2",
+          "Polly.RateLimiting": "8.4.2"
+        }
+      },
+      "Microsoft.Extensions.Telemetry": {
+        "type": "Transitive",
+        "resolved": "10.2.0",
+        "contentHash": "ssW5gosYlewNH/ISTyaLD/XfJT4GSjwShOUKv61fpXrqVmHkhuIA/5bBAGStM1XbzJjt9IG2vzfdHTu4zlX9Ew==",
+        "dependencies": {
+          "Microsoft.Extensions.AmbientMetadata.Application": "10.2.0",
+          "Microsoft.Extensions.DependencyInjection.AutoActivation": "10.2.0",
+          "Microsoft.Extensions.Telemetry.Abstractions": "10.2.0"
+        }
+      },
+      "Microsoft.Extensions.Telemetry.Abstractions": {
+        "type": "Transitive",
+        "resolved": "10.2.0",
+        "contentHash": "6V4V6NX6RLUYWwV89DeW/4zK5xOycYHWhsfMXSpKVGgMHfXcczmbk6hBeqTnRPzhpATYcOWlmA6hk1jgdxUugA==",
+        "dependencies": {
+          "Microsoft.Extensions.Compliance.Abstractions": "10.2.0"
+        }
       },
       "Microsoft.Identity.Client": {
         "type": "Transitive",
@@ -340,6 +594,37 @@
           "System.Security.Cryptography.Pkcs": "10.0.0"
         }
       },
+      "Polly.Core": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "BpE2I6HBYYA5tF0Vn4eoQOGYTYIK1BlF5EXVgkWGn3mqUUjbXAr13J6fZVbp7Q3epRR8yshacBMlsHMhpOiV3g=="
+      },
+      "Polly.Extensions": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "GZ9vRVmR0jV2JtZavt+pGUsQ1O1cuRKG7R7VOZI6ZDy9y6RNPvRvXK1tuS4ffUrv8L0FTea59oEuQzgS0R7zSA==",
+        "dependencies": {
+          "Polly.Core": "8.4.2"
+        }
+      },
+      "Polly.RateLimiting": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "ehTImQ/eUyO07VYW2WvwSmU9rRH200SKJ/3jku9rOkyWE0A2JxNFmAVms8dSn49QLSjmjFRRSgfNyOgr/2PSmA==",
+        "dependencies": {
+          "Polly.Core": "8.4.2"
+        }
+      },
+      "Reinforced.Typings": {
+        "type": "Transitive",
+        "resolved": "1.6.7",
+        "contentHash": "5CmAqyjo8TD1y26chOoZ9WQHd5PSHMy1tRX2KuScU82TKoye8XPJTrA0ocjD8839xqLNncyow39x8kpv19wFlQ=="
+      },
+      "SixLabors.ImageSharp": {
+        "type": "Transitive",
+        "resolved": "3.2.0",
+        "contentHash": "TuT4QJUKO1xn6HPiH7dzadQg9eI9uin+sS+pJHAjHr0nN+k9mhgJc8XKe4WU9QJ7/mNvbK6+32d2ofUf30+bqQ=="
+      },
       "System.ClientModel": {
         "type": "Transitive",
         "resolved": "1.8.0",
@@ -365,6 +650,11 @@
           "Microsoft.IdentityModel.Tokens": "8.15.0"
         }
       },
+      "System.IO.Hashing": {
+        "type": "Transitive",
+        "resolved": "10.0.1",
+        "contentHash": "Dy6ULPb2S0GmNndjKrEIpfibNsc8+FTOoZnqygtFDuyun8vWboQbfMpQtKUXpgTxokR5E4zFHETpNnGfeWY6NA=="
+      },
       "System.IO.Packaging": {
         "type": "Transitive",
         "resolved": "10.0.2",
@@ -377,8 +667,8 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "Transitive",
-        "resolved": "10.0.0",
-        "contentHash": "UPWqLSygJlFerRi9XNIuM0a1VC8gHUIufyP24xQ0sc+XimqUAEcjpOz9DhKpyDjH+5B/wO3RpC0KpkEeDj/ddg=="
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag=="
       },
       "System.Security.Cryptography.ProtectedData": {
         "type": "Transitive",
@@ -401,22 +691,23 @@
       "davidhome.rssfeed": {
         "type": "Project",
         "dependencies": {
+          "DavidHome.Optimizely.JobLogger.Contracts": "[0.1.0-beta.30, )",
           "DavidHome.RssFeed.Contracts": "[1.0.0, )",
           "DavidHome.RssFeed.Models": "[1.0.0, )",
-          "System.ServiceModel.Syndication": "[10.0.0, )"
+          "System.ServiceModel.Syndication": "[10.0.2, )"
         }
       },
       "davidhome.rssfeed.contracts": {
         "type": "Project",
         "dependencies": {
           "DavidHome.RssFeed.Models": "[1.0.0, )",
-          "System.ServiceModel.Syndication": "[10.0.0, )"
+          "System.ServiceModel.Syndication": "[10.0.2, )"
         }
       },
       "davidhome.rssfeed.models": {
         "type": "Project",
         "dependencies": {
-          "System.ServiceModel.Syndication": "[10.0.0, )"
+          "System.ServiceModel.Syndication": "[10.0.2, )"
         }
       },
       "davidhome.rssfeed.optimizely": {
@@ -446,6 +737,25 @@
           "Azure.Core": "1.50.0",
           "Microsoft.Identity.Client": "4.78.0",
           "Microsoft.Identity.Client.Extensions.Msal": "4.78.0"
+        }
+      },
+      "Azure.Storage.Blobs": {
+        "type": "CentralTransitive",
+        "requested": "[12.27.0, 13.0.0)",
+        "resolved": "12.27.0",
+        "contentHash": "zI5rg1tTtnA8T2g2/21l+1iIUdDjpEQQ0FI1BabJVEQJ1JUyTQKrc41eNabAHs0SBHprl6pu/6OqIMK9Ve+4tQ==",
+        "dependencies": {
+          "Azure.Core": "1.50.0",
+          "Azure.Storage.Common": "12.26.0"
+        }
+      },
+      "DavidHome.Optimizely.JobLogger.Contracts": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-beta.30, )",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "UsZW/VjH3wacJmL1Qg6NX1tj1WCYz7ub9R5DJs7gxVDKCNCLOY/w+dF/VLaDVcoJ+/+qnpIfNRHHh42PkVt7lw==",
+        "dependencies": {
+          "DavidHome.Optimizely.JobLogger.Models": "0.1.0-beta.30"
         }
       },
       "EPiServer.Cms.AspNetCore": {
@@ -511,11 +821,21 @@
           "MimeKit": "4.16.0"
         }
       },
+      "Microsoft.Extensions.Azure": {
+        "type": "CentralTransitive",
+        "requested": "[1.13.1, 2.0.0)",
+        "resolved": "1.13.1",
+        "contentHash": "AIP7ud1rcQTRfzgne5Jw0P+zjx8ojGawwRuBVrYWgA/a+TKW3CaoQK/sYUcrbxYSVv6FT8rSwTlMecC0MwEbOQ==",
+        "dependencies": {
+          "Azure.Core": "1.50.0",
+          "Azure.Identity": "1.17.1"
+        }
+      },
       "System.ServiceModel.Syndication": {
         "type": "CentralTransitive",
-        "requested": "[10.0.0, )",
-        "resolved": "10.0.0",
-        "contentHash": "HBrGaOQoEaDlMOykS/LfQr9BZ0pEF4SOcscH5oMpBF46+lqMMfgfat3Jm5SpW8IaDzzn/IakYjpWk3bEGSh1vA=="
+        "requested": "[10.0.2, )",
+        "resolved": "10.0.2",
+        "contentHash": "t28WU9anHmmRD5GHz5qBv/tokqDmU/Ksexz2DI6jAcoSX+p8VQ7rzHCxubDqK6baOtxEyza/oHECzBGi3rHyHQ=="
       }
     }
   }

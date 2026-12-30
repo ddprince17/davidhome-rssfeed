@@ -13,10 +13,16 @@ Business code stays in the existing common projects, which have no EPiServer pac
 
 CMS12 continues to use site-definition identities; CMS13 continues to use application identities. Existing storage keys and identifiers remain version-specific. Installing these releases does not migrate content, configuration, or stored files between CMS versions.
 
+## Upgrading the scheduled job to 4.1
+
+Update RSS packages together. CMS 12 requires the 12.23.2 or later 12.x ASP.NET Core components. Both adapters include the corresponding JobLogger CMS package. Register JobLogger once in the host and select a log store before running the scheduled job. The [startup example](../README.md#registering-the-services) uses Azure Blob Storage. Existing JobLogger registrations can be reused. Configure access with the **JobLogger / ViewLogs** permission.
+
+The job retains its GUID and schedule. Code constructing it directly must supply an `IJobLogger<RssFeedGeneratorScheduledJob>` from a fresh scope for every run. Feed generation outside the scheduler can continue to use `BuildFeeds()`. New execution-aware overloads accept Microsoft's `ILogger` and a stop token. The shared RSS assembly references JobLogger.Contracts and receives its models transitively. The CMS-specific base class and viewer stay in the adapters.
+
 ## Migrating from RSSFeed 2.x or 3.x
 
 1. Replace the CMS integration dependency with `DavidHome.RssFeed.Optimizely.CMS12` or `DavidHome.RssFeed.Optimizely.CMS13`, version 4.x. They bring in the shared `DavidHome.RssFeed.Optimizely` library. Upgrade the base and storage packages to the same 4.x version.
-2. Select the startup method for your CMS version. The remaining builder chain, configuration, storage provider, feed URL, and scheduled job stay the same.
+2. Select the startup method for your CMS version. Keep the existing feed configuration, storage provider and feed URL. For 4.1 and later, also register JobLogger as described above.
 
 ```csharp
 // CMS12
@@ -49,6 +55,4 @@ dotnet test tests/DavidHome.RssFeed.Tests/DavidHome.RssFeed.Tests.csproj --no-bu
 dotnet pack DavidHome.RssFeed.sln --no-build --no-restore -c Release -o out
 ```
 
-GitVersion starts the new line at 4.0.0. Every common and adapter package receives that same repository version. Make subsequent feature and bug fixes here; both CMS adapters are built, tested, and packed by the same CI pipeline. Central package versions constrain native EPiServer dependencies to the selected CMS major, and checked-in lock files cover both targets.
-
-When the current checkout is still on the previous tagged commit, GitVersion reports that tag until these changes are committed. The `next-version` configuration applies to the next commit; the existing release tags are preserved.
+GitVersion produces numbered 4.1.0 betas on `release/4.1.0`. Every common and adapter package receives the same repository version. The CI pipeline builds, tests and packs both CMS adapters. Central package versions constrain native EPiServer dependencies to the selected CMS major, and checked-in lock files cover both targets.

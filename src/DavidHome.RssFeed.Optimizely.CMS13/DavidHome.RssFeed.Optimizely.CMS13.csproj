@@ -11,6 +11,7 @@
         <Compile Include="../Adapters.Shared/**/*.cs" Link="%(RecursiveDir)%(Filename)%(Extension)" />
         <ProjectReference Include="../DavidHome.RssFeed.Optimizely/DavidHome.RssFeed.Optimizely.csproj" />
         <PackageReference Include="EPiServer.Cms.AspNetCore.HtmlHelpers" />
+        <PackageReference Include="DavidHome.Optimizely.JobLogger.CMS13" />
         <PackageReference Include="GitVersion.MsBuild" PrivateAssets="all" />
     </ItemGroup>
     <ItemGroup><InternalsVisibleTo Include="DavidHome.RssFeed.Tests" /></ItemGroup>

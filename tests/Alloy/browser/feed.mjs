@@ -105,6 +105,37 @@ async function startJob(editor) {
     await editor.getByRole('button', { name: 'Start', exact: true }).click();
 }
 
+async function readReport(editor, previousId) {
+    await editor.getByRole('button', { name: 'Start', exact: true }).waitFor();
+    await editor.getByText('History', { exact: true }).first().click();
+    const rows = editor.getByRole('row').filter({ hasText: 'RSS feeds generated: 1. Storage writes: 1.' });
+    const row = previousId ? rows.filter({ hasNotText: previousId }).first() : rows.first();
+    await row.getByRole('cell', { name: 'Succeeded', exact: true }).waitFor();
+    const link = row.getByRole('link', { name: 'View logs (AzureBlob)' });
+    const id = new URL(await link.getAttribute('href'), origin).searchParams.get('id');
+    assert.ok(id && id !== previousId, 'Each run must have its own log');
+    const [report] = await Promise.all([editor.context().waitForEvent('page'), link.click()]);
+    try {
+        await report.setViewportSize({ width: 1660, height: 1200 });
+        await report.locator('#jl-status').filter({ hasText: 'Succeeded' }).waitFor();
+        await report.locator('#jl-details').filter({ hasText: id }).waitFor();
+        const lines = report.locator('#jl-editor .monaco-editor .view-lines');
+        await lines.filter({ hasText: 'Generating RSS feeds' }).waitFor();
+        await lines.filter({ hasText: 'Discovered RSS container NewsPage' }).waitFor();
+        await lines.filter({ hasText: 'Built RSS feed' }).waitFor();
+        await lines.filter({ hasText: 'BlobRssFeedStorageProvider' }).waitFor();
+        await lines.filter({ hasText: 'has been saved successfully' }).waitFor();
+        const text = await lines.innerText();
+        await lines.click({ position: { x: 30, y: 8 } });
+        await report.keyboard.type('edit-attempt');
+        await report.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        assert.equal(await lines.innerText(), text, 'Stored job logs must be read-only');
+        return id;
+    } finally {
+        await report.close();
+    }
+}
+
 async function publishDraft(editor) {
     await editor.goto(draftEditUrl);
     if (major === '12') {
@@ -135,6 +166,7 @@ try {
 
     await startJob(editor);
     const first = await expectFeed(visitor, links, initialTitles, true);
+    const firstRun = await readReport(editor);
     await visitArticles(visitor, first);
     console.log(`CMS ${major} Chromium ${chrome.version()}: discovery, initial generation, rendered block and article links passed.`);
 
@@ -144,6 +176,8 @@ try {
     assert.deepEqual(stale, first, 'Publishing must leave the stored snapshot intact until regeneration');
     await startJob(editor);
     await visitArticles(visitor, await expectFeed(visitor, links, publishedTitles, true));
+    await readReport(editor, firstRun);
+    console.log(`CMS ${major} Chromium: separate read-only Monaco reports for both RSS runs passed.`);
     console.log(`CMS ${major} Chromium: native draft publication, previous snapshot and regenerated RSS passed.`);
 } finally {
     await chrome.close();

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Models;
 using DavidHome.RssFeed.Optimizely.Models.Options;
@@ -38,30 +39,45 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
         _applicationResolver = applicationResolver;
     }
 
-    public virtual async IAsyncEnumerable<FeedDiscoveryResult> ResolveFeeds()
+    public virtual IAsyncEnumerable<FeedDiscoveryResult> ResolveFeeds()
     {
+        return ResolveFeedsCore(_logger, default);
+    }
+
+    public virtual IAsyncEnumerable<FeedDiscoveryResult> ResolveFeeds(ILogger logger, CancellationToken cancellationToken)
+    {
+        // An existing subclass may customize the original virtual method.
+        return GetType() == typeof(OptimizelyRssFeedDiscoveryService)
+            ? ResolveFeedsCore(logger, cancellationToken)
+            : ResolveFeeds();
+    }
+
+    private async IAsyncEnumerable<FeedDiscoveryResult> ResolveFeedsCore(ILogger logger, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         foreach (var router in _routers)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var routerType = router.GetType();
-            var feedContainerType = GetFeedContainerType(routerType);
-            var feedItemType = GetFeedItemType(feedContainerType, routerType);
+            var feedContainerType = GetFeedContainerType(routerType, logger);
+            var feedItemType = GetFeedItemType(feedContainerType, routerType, logger);
 
             if (feedContainerType is null || feedItemType is null)
             {
                 continue;
             }
 
-            _logger.LogInformation("Router '{routerType}' has feed container type '{feedContainerType}' and feed item type '{feedItemType}'.", routerType, feedContainerType,
-                feedItemType);
+            logger.LogInformation("Discovered RSS container {ContainerType} with item type {ItemType}.", feedContainerType.Name, feedItemType.Name);
 
-            await foreach (var discoveryResult in ResolveContentTypeFeeds(feedContainerType, feedItemType))
+            await foreach (var discoveryResult in ResolveContentTypeFeeds(feedContainerType, feedItemType, logger, cancellationToken))
             {
                 yield return discoveryResult;
             }
         }
     }
 
-    private async IAsyncEnumerable<FeedDiscoveryResult> ResolveContentTypeFeeds(Type feedContainerType, Type feedItemType)
+    private async IAsyncEnumerable<FeedDiscoveryResult> ResolveContentTypeFeeds(Type feedContainerType, Type feedItemType, ILogger logger,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var feedContainerOptions = _rssFeedOptions.Get(feedContainerType.Name);
         var feedContainerContentType = _contentTypeRepository.Load(feedContainerType);
@@ -69,18 +85,21 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
 
         foreach (var languageBranch in _languageBranchRepository.ListEnabled())
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var languageSelector = new LanguageSelector(languageBranch.LanguageID);
             var containerPages = FindContainerPages(feedContainerContentType, languageBranch, languageSelector);
 
             foreach (var containerPage in containerPages)
             {
-                if (!TryGetHostNameIdentifier(containerPage, out var hostNameIdentifier))
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!TryGetHostNameIdentifier(containerPage, logger, out var hostNameIdentifier))
                 {
                     continue;
                 }
 
                 var itemPages = FindItemPages(feedItemContentType, containerPage, languageBranch, languageSelector);
 
+                cancellationToken.ThrowIfCancellationRequested();
                 _sortPublishedDescending.Filter(itemPages);
 
                 // ReSharper disable SuspiciousTypeConversion.Global -> Intentionally enforcing this rule under the initialization logic. We expect these types.
@@ -101,12 +120,12 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
         await Task.CompletedTask;
     }
 
-    private bool TryGetHostNameIdentifier(PageData containerPage, out string? hostNameIdentifier)
+    private bool TryGetHostNameIdentifier(PageData containerPage, ILogger logger, out string? hostNameIdentifier)
     {
         var containerSiteDefinition = _applicationResolver.GetId(containerPage.ContentLink);
         if (containerSiteDefinition == null)
         {
-            _logger.LogWarning("Could not resolve site definition for feed container page '{pageName}'. Skipping feed discovery for this page.", containerPage.Name);
+            logger.LogWarning("Could not resolve site definition for feed container page '{pageName}'. Skipping feed discovery for this page.", containerPage.Name);
 
             hostNameIdentifier = null;
 
@@ -148,7 +167,7 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
         return containerPages;
     }
 
-    private Type? GetFeedItemType(Type? feedContainerType, Type routerType)
+    private static Type? GetFeedItemType(Type? feedContainerType, Type routerType, ILogger logger)
     {
         var inheritedContainerInterface = feedContainerType?.GetInterfaces().FirstOrDefault(type =>
             type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(IRssFeedSourceContainer<>));
@@ -158,20 +177,20 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
             return inheritedContainerInterface.GenericTypeArguments.First();
         }
 
-        _logger.LogError("The feed container type '{type}' from router type '{routerType}' doesn't have a feed item type defined in its generic arguments.", feedContainerType,
+        logger.LogError("The feed container type '{type}' from router type '{routerType}' doesn't have a feed item type defined in its generic arguments.", feedContainerType,
             routerType);
 
         return null;
     }
 
-    private Type? GetFeedContainerType(Type routerType)
+    private static Type? GetFeedContainerType(Type routerType, ILogger logger)
     {
         if (routerType.IsConstructedGenericType)
         {
             return routerType.GenericTypeArguments.First();
         }
 
-        _logger.LogError("The router type '{type}' doesn't have a defined feed container type in its generic arguments.", routerType);
+        logger.LogError("The router type '{type}' doesn't have a defined feed container type in its generic arguments.", routerType);
 
         return null;
     }

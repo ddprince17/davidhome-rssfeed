@@ -1,3 +1,11 @@
+## Version 4.1.0 beta
+
+- Added live and saved JobLogger reports to the RSS scheduled job on CMS 12 and CMS 13. Register JobLogger with at least one log store in the host and grant the ViewLogs permission to authorized roles.
+- Preserved the scheduled job GUID, localized feed paths and existing builder, discovery and storage methods. Direct job construction now requires the scoped logger for the job type.
+- Passed cancellation and the same execution logger through feed generation and Azure storage. Completed runs include feed and storage write counts.
+- Kept the shared RSS library free of CMS dependencies by referencing the portable JobLogger contracts.
+- Raised the CMS 12 ASP.NET Core minimum to 12.23.2. See `docs/cms-adapters.md` for setup.
+
 ## Version 4.0.0
 
 Breaking Changes

@@ -65,11 +65,11 @@
       },
       "Azure.Storage.Common": {
         "type": "Transitive",
-        "resolved": "12.12.0",
-        "contentHash": "Ms0XsZ/D9Pcudfbqj+rWeCkhx/ITEq8isY0jkor9JFmDAEHsItFa2XrWkzP3vmJU6EsXQrk4snH63HkW/Jksvg==",
+        "resolved": "12.26.0",
+        "contentHash": "XaT6CDcSshZb7KaCTwc6m4EouZbLBg7ciOEpsJSdJCvkNsZJQCvPKw7V5TtXno19AA1NpwtsZriYque8mzbQVg==",
         "dependencies": {
-          "Azure.Core": "1.25.0",
-          "System.IO.Hashing": "6.0.0"
+          "Azure.Core": "1.50.0",
+          "System.IO.Hashing": "10.0.1"
         }
       },
       "BouncyCastle.Cryptography": {
@@ -81,6 +81,29 @@
         "type": "Transitive",
         "resolved": "5.2.1",
         "contentHash": "wHARzQA695jwwKreOzNsq54KiGqKP38tv8hi8e2FXDEC/sA6BtrX90tVPDkOfVu13PbEzr00TCV8coikl+D1Iw=="
+      },
+      "DavidHome.Optimizely.JobLogger.Core": {
+        "type": "Transitive",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "f+N+l9z036LKVjtzcBNrnnJLXmcxOPtc495A5PA63q6CpnOpuRaNb51hhT694ox67j3NZKfGjBWm1zjKkb11OQ==",
+        "dependencies": {
+          "DavidHome.Optimizely.JobLogger.Contracts": "0.1.0-beta.30"
+        }
+      },
+      "DavidHome.Optimizely.JobLogger.Models": {
+        "type": "Transitive",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "0TLKKRss5vKHGarR1WrEMnRcdjfE9cN5y/8DHTqaaZCnHIIYmTLEtRBZErz4WqyD9DQZLG2V8NbwsW/MEp32Rg=="
+      },
+      "DavidHome.Optimizely.JobLogger.Storage.AzureBlob": {
+        "type": "Transitive",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "3wCuVR0I7Tof/WBut/GTd8V/olZKimfj1OlS0M0eM2yWHItcV4fBavNobNfnEbESqD7XUfPXSsaReyPz0HDR7w==",
+        "dependencies": {
+          "Azure.Storage.Blobs": "12.27.0",
+          "DavidHome.Optimizely.JobLogger.Core": "0.1.0-beta.30",
+          "Microsoft.Extensions.Azure": "1.13.1"
+        }
       },
       "EPiServer": {
         "type": "Transitive",
@@ -525,14 +548,6 @@
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.0.1"
         }
       },
-      "Microsoft.AspNetCore.Identity.EntityFrameworkCore": {
-        "type": "Transitive",
-        "resolved": "10.0.2",
-        "contentHash": "+RJnRYpfkDBzFykHfIWsyOmFcAgAUMVNtmXvEuEmhlK4q1exOS9LQN7SW6kSfzITj+ysBwEBMVx5oiOTGQmMeQ==",
-        "dependencies": {
-          "Microsoft.EntityFrameworkCore.Relational": "10.0.2"
-        }
-      },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "Transitive",
         "resolved": "8.0.0",
@@ -562,29 +577,29 @@
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "Transitive",
-        "resolved": "10.0.2",
-        "contentHash": "d3+XKbLSHPCu3vwpXECoXcFbvGKmAhEeUmc1xy2czmuPnEF7rZN2HP5ZGMwCMbAKk4B01+nS4HixSMo2Vf/Y9g==",
+        "resolved": "10.0.16",
+        "contentHash": "qwoVrgJ22rLp++53XnK5LFG8xlPjIGggfjOITfwnOlzKdq5toumDSDMQED89e7m7q5N3esanEqkUaanW5EaYTw==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore.Abstractions": "10.0.2",
-          "Microsoft.EntityFrameworkCore.Analyzers": "10.0.2"
+          "Microsoft.EntityFrameworkCore.Abstractions": "10.0.16",
+          "Microsoft.EntityFrameworkCore.Analyzers": "10.0.16"
         }
       },
       "Microsoft.EntityFrameworkCore.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.2",
-        "contentHash": "BzAwIU5mYeOmnKbEXrkwx7feW2V+zUTrK/kRonSib94tjvc0/iRj2a4N6YGXRhTNjaFP3tvCMIDaX1vIFF6dkg=="
+        "resolved": "10.0.16",
+        "contentHash": "T2kfP0qUwgENbmSFgWUhzFeUw8UPXd+RVFju3lQCcGtYhTWZ3XSUy/jypA/FSVagvb1zqZzVPtLMmSJRGQIFlA=="
       },
       "Microsoft.EntityFrameworkCore.Analyzers": {
         "type": "Transitive",
-        "resolved": "10.0.2",
-        "contentHash": "5C8aKN2HFhXfLhkrVvQ6yH990nw35pS7HNnwdBc628zIREaKJ4/rkdCXzxOdZo/SnCT3Kg7a/CqnhlzuJhlD4Q=="
+        "resolved": "10.0.16",
+        "contentHash": "dsNCStcFi8YYnW3XYCdhNaMtba5AGmSbTFM0VYxz6rzWGVffxkGn7o2QdMBIGdhv3foexwbWhXRkgkXP5btdVg=="
       },
       "Microsoft.EntityFrameworkCore.Relational": {
         "type": "Transitive",
-        "resolved": "10.0.2",
-        "contentHash": "1fUeyNmqDNfMogJ2ut7OKO57/WGjjkHMYeX51SpA3PwP7ftbx8g/Z3fbErD+1q14DILrqJfsszYsYhGssBRfDg==",
+        "resolved": "10.0.16",
+        "contentHash": "tIg2/qG9bgBhksejMon7Qm79H6p+pQZms28Z9u7qKaSFLExEzgLiPyYtjb0rn2ENkUHshtuNDYnCfBvSa/EwJA==",
         "dependencies": {
-          "Microsoft.EntityFrameworkCore": "10.0.2"
+          "Microsoft.EntityFrameworkCore": "10.0.16"
         }
       },
       "Microsoft.EntityFrameworkCore.SqlServer": {
@@ -884,8 +899,8 @@
       },
       "System.IO.Hashing": {
         "type": "Transitive",
-        "resolved": "6.0.0",
-        "contentHash": "Rfm2jYCaUeGysFEZjDe7j1R4x6Z6BzumS/vUT5a1AA/AWJuGX71PoGB0RmpyX3VmrGqVnAwtfMn39OHR8Y/5+g=="
+        "resolved": "10.0.1",
+        "contentHash": "Dy6ULPb2S0GmNndjKrEIpfibNsc8+FTOoZnqygtFDuyun8vWboQbfMpQtKUXpgTxokR5E4zFHETpNnGfeWY6NA=="
       },
       "System.IO.Packaging": {
         "type": "Transitive",
@@ -918,22 +933,23 @@
       "davidhome.rssfeed": {
         "type": "Project",
         "dependencies": {
+          "DavidHome.Optimizely.JobLogger.Contracts": "[0.1.0-beta.30, )",
           "DavidHome.RssFeed.Contracts": "[1.0.0, )",
           "DavidHome.RssFeed.Models": "[1.0.0, )",
-          "System.ServiceModel.Syndication": "[10.0.0, )"
+          "System.ServiceModel.Syndication": "[10.0.2, )"
         }
       },
       "davidhome.rssfeed.contracts": {
         "type": "Project",
         "dependencies": {
           "DavidHome.RssFeed.Models": "[1.0.0, )",
-          "System.ServiceModel.Syndication": "[10.0.0, )"
+          "System.ServiceModel.Syndication": "[10.0.2, )"
         }
       },
       "davidhome.rssfeed.models": {
         "type": "Project",
         "dependencies": {
-          "System.ServiceModel.Syndication": "[10.0.0, )"
+          "System.ServiceModel.Syndication": "[10.0.2, )"
         }
       },
       "davidhome.rssfeed.optimizely": {
@@ -948,6 +964,7 @@
       "davidhome.rssfeed.optimizely.cms13": {
         "type": "Project",
         "dependencies": {
+          "DavidHome.Optimizely.JobLogger.CMS13": "[0.1.0-beta.30, )",
           "DavidHome.RssFeed.Optimizely": "[1.0.0, )",
           "EPiServer.Cms.AspNetCore.HtmlHelpers": "[13.0.0, 14.0.0)"
         }
@@ -964,9 +981,9 @@
       "davidhome.rssfeed.storage.azureblob": {
         "type": "Project",
         "dependencies": {
-          "Azure.Storage.Blobs": "[12.13.1, 13.0.0)",
+          "Azure.Storage.Blobs": "[12.27.0, 13.0.0)",
           "DavidHome.RssFeed.Contracts": "[1.0.0, )",
-          "Microsoft.Extensions.Azure": "[1.0.0, 2.0.0)"
+          "Microsoft.Extensions.Azure": "[1.13.1, 2.0.0)"
         }
       },
       "Azure.Identity": {
@@ -982,11 +999,38 @@
       },
       "Azure.Storage.Blobs": {
         "type": "CentralTransitive",
-        "requested": "[12.13.1, 13.0.0)",
-        "resolved": "12.13.1",
-        "contentHash": "bEJUFBS9wTk/ZJmJBsm/GktZenl2GVkxLHNC7SkeCd0cfKC1MP11EXV7e0NDySsFDEEjjGACb8Fau6lPTmXdsg==",
+        "requested": "[12.27.0, 13.0.0)",
+        "resolved": "12.27.0",
+        "contentHash": "zI5rg1tTtnA8T2g2/21l+1iIUdDjpEQQ0FI1BabJVEQJ1JUyTQKrc41eNabAHs0SBHprl6pu/6OqIMK9Ve+4tQ==",
         "dependencies": {
-          "Azure.Storage.Common": "12.12.0"
+          "Azure.Core": "1.50.0",
+          "Azure.Storage.Common": "12.26.0"
+        }
+      },
+      "DavidHome.Optimizely.JobLogger.CMS13": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-beta.30, )",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "DCgvYuvWRr9ql1Z1sCUWbZgYXbuaWoeERJfdCqM10I5P0e1Jvn6jQ7QrIbDrh/SPFbnhPaXnOzbYRQAsxxLE3A==",
+        "dependencies": {
+          "Azure.Storage.Blobs": "12.27.0",
+          "DavidHome.Optimizely.JobLogger.Core": "0.1.0-beta.30",
+          "DavidHome.Optimizely.JobLogger.Storage.AzureBlob": "0.1.0-beta.30",
+          "EPiServer.CMS.AspNetCore.Mvc": "[13.0.0, 14.0.0)",
+          "EPiServer.CMS.UI.Core": "[13.0.0, 14.0.0)",
+          "MailKit": "4.16.0",
+          "Microsoft.Extensions.Azure": "1.13.1",
+          "SixLabors.ImageSharp": "3.2.0",
+          "System.Security.Cryptography.Pkcs": "10.0.16"
+        }
+      },
+      "DavidHome.Optimizely.JobLogger.Contracts": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-beta.30, )",
+        "resolved": "0.1.0-beta.30",
+        "contentHash": "UsZW/VjH3wacJmL1Qg6NX1tj1WCYz7ub9R5DJs7gxVDKCNCLOY/w+dF/VLaDVcoJ+/+qnpIfNRHHh42PkVt7lw==",
+        "dependencies": {
+          "DavidHome.Optimizely.JobLogger.Models": "0.1.0-beta.30"
         }
       },
       "EPiServer.Cms.AspNetCore": {
@@ -1069,9 +1113,18 @@
           "MimeKit": "4.16.0"
         }
       },
+      "Microsoft.AspNetCore.Identity.EntityFrameworkCore": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "859VhjdIrQRdvf/cLsPyCdGDKj9M4HjqgjXuHgXPAkmjOLqCldM6ChyOIz+HATU/+Cr1KKS66iLaY4l5tFe4NQ==",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.16"
+        }
+      },
       "Microsoft.Extensions.Azure": {
         "type": "CentralTransitive",
-        "requested": "[1.13.1, )",
+        "requested": "[1.13.1, 2.0.0)",
         "resolved": "1.13.1",
         "contentHash": "AIP7ud1rcQTRfzgne5Jw0P+zjx8ojGawwRuBVrYWgA/a+TKW3CaoQK/sYUcrbxYSVv6FT8rSwTlMecC0MwEbOQ==",
         "dependencies": {
@@ -1087,9 +1140,9 @@
       },
       "System.Security.Cryptography.Pkcs": {
         "type": "CentralTransitive",
-        "requested": "[10.0.15, )",
-        "resolved": "10.0.15",
-        "contentHash": "4jEv/lXDuQkh60lPU3hlwASErXdv1ZMKmsxVuBfZWiVKT5Q2QGo58kTa6rN519+PU+m4Hsj1m3yT8fN+Xw0XZw=="
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag=="
       },
       "System.ServiceModel.Syndication": {
         "type": "CentralTransitive",

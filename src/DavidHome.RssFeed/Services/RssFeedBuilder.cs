@@ -1,4 +1,5 @@
-﻿using System.ServiceModel.Syndication;
+﻿using System.Runtime.CompilerServices;
+using System.ServiceModel.Syndication;
 using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Models;
 using Microsoft.Extensions.Logging;
@@ -21,75 +22,99 @@ public class RssFeedBuilder : IRssFeedBuilder
         _logger = logger;
     }
 
-    public async IAsyncEnumerable<SyndicationFeedResult?> BuildFeeds()
+    public IAsyncEnumerable<SyndicationFeedResult?> BuildFeeds()
     {
-        // ReSharper disable once LoopCanBeConvertedToQuery - Readability
-        foreach (var rssFeedDiscoveryService in _rssFeedDiscoveryServices)
+        return BuildFeedsCore(null, default);
+    }
+
+    public IAsyncEnumerable<SyndicationFeedResult?> BuildFeeds(ILogger logger, CancellationToken cancellationToken)
+    {
+        return BuildFeedsCore(logger, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<SyndicationFeedResult?> BuildFeedsCore(ILogger? jobLogger, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var logger = jobLogger ?? _logger;
+
+        foreach (var discoveryService in _rssFeedDiscoveryServices)
         {
-            await foreach (var feedDiscoveryResult in rssFeedDiscoveryService.ResolveFeeds())
+            cancellationToken.ThrowIfCancellationRequested();
+            var feeds = jobLogger is null
+                ? discoveryService.ResolveFeeds()
+                : discoveryService.ResolveFeeds(logger, cancellationToken);
+            await foreach (var feedDiscoveryResult in feeds.WithCancellation(cancellationToken))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (feedDiscoveryResult is not { FeedContainer: not null, FeedItems: not null })
                 {
                     continue;
                 }
 
-                var feedItems = _rssFeedItemProcessors
-                    .Aggregate(
-                        feedDiscoveryResult.FeedItems!.Where(item => item != null),
-                        (items, processor) => processor.ManipulateEnumerable(items))
-                    .Select(async item => await CreateSyndicationItem(item));
-                
-                yield return await CreateSyndicationFeed(feedDiscoveryResult, feedItems);
+                var feedItems = feedDiscoveryResult.FeedItems.Where(item => item != null);
+                foreach (var processor in _rssFeedItemProcessors)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    feedItems = processor.ManipulateEnumerable(feedItems);
+                }
+
+                yield return await CreateSyndicationFeed(feedDiscoveryResult, feedItems, logger, cancellationToken);
             }
         }
     }
 
-    private async Task<SyndicationFeedResult?> CreateSyndicationFeed(FeedDiscoveryResult? feedDiscoveryResult, IEnumerable<Task<SyndicationItem?>> feedItemsTask)
+    private async Task<SyndicationFeedResult?> CreateSyndicationFeed(FeedDiscoveryResult feedDiscoveryResult, IEnumerable<IRssFeedSourceItem?> sources,
+        ILogger logger, CancellationToken cancellationToken)
     {
-        IRssFeedSourceBase? feedContainerSource = feedDiscoveryResult?.FeedContainer;
+        var feedContainerSource = await PreProcessContainer(feedDiscoveryResult.FeedContainer, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
-        feedContainerSource = await PreProcessContainer(feedContainerSource);
-        
         // ReSharper disable once SuspiciousTypeConversion.Global - Intended.
         if (feedContainerSource is not IRssFeedContainer feedContainer)
         {
-            _logger.LogWarning(
+            logger.LogWarning(
                 "The feed container source has not been converted to an implementation of '{feedContainerName}' during pre-processing. Either use the same object as source and destination or create an implementation of '{processorName}'.",
                 nameof(IRssFeedContainer), nameof(IRssFeedContainerProcessor));
-            
+
             return null;
         }
 
-        var feedItems = await Task.WhenAll(feedItemsTask);
+        // Finish enumerating user-supplied sources before starting any asynchronous processors.
+        var items = sources.TakeWhile(_ => !cancellationToken.IsCancellationRequested).ToArray();
+        cancellationToken.ThrowIfCancellationRequested();
+        var feedItems = await Task.WhenAll(items.Select(item => CreateSyndicationItem(item, logger, cancellationToken)));
+        cancellationToken.ThrowIfCancellationRequested();
         var lastUpdatedTime = feedItems.OrderByDescending(item => item?.LastUpdatedTime).FirstOrDefault(item => item != null)?.LastUpdatedTime;
         var syndicationFeed = new SyndicationFeed(feedContainer.RssTitle, feedContainer.RssDescription, feedContainer.RssAlternateLink, feedContainer.RssId,
             lastUpdatedTime ?? feedContainer.RssLastUpdatedTime ?? DateTimeOffset.Now, feedItems.Where(item => item != null));
 
-        await PostProcessContainer(feedContainer, syndicationFeed);
+        await PostProcessContainer(feedContainer, syndicationFeed, cancellationToken);
 
+        cancellationToken.ThrowIfCancellationRequested();
+        logger.LogInformation("Built RSS feed {Title} ({FeedId}). Item count: {ItemCount}.",
+            feedContainer.RssTitle, feedContainer.RssInternalId, feedItems.Count(item => item != null));
         return new SyndicationFeedResult
         {
             Id = feedContainer.RssInternalId,
             Feed = syndicationFeed,
-            Language = feedDiscoveryResult?.Language,
-            HostNameIdentifier = feedDiscoveryResult?.HostNameIdentifier
+            Language = feedDiscoveryResult.Language,
+            HostNameIdentifier = feedDiscoveryResult.HostNameIdentifier
         };
     }
 
-
-    private async Task<SyndicationItem?> CreateSyndicationItem(IRssFeedSourceItem? itemSource)
+    private async Task<SyndicationItem?> CreateSyndicationItem(IRssFeedSourceItem? itemSource, ILogger logger, CancellationToken cancellationToken)
     {
-        IRssFeedSourceBase? itemSourceCasted = itemSource;
-        
-        itemSourceCasted = await PreProcessItem(itemSourceCasted);
+        cancellationToken.ThrowIfCancellationRequested();
+        var processed = await PreProcessItem(itemSource, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         // ReSharper disable once SuspiciousTypeConversion.Global - Intended.
-        if (itemSourceCasted is not IRssFeedItem item)
+        if (processed is not IRssFeedItem item)
         {
-            _logger.LogWarning(
+            logger.LogWarning(
                 "The item source has not been converted to an implementation of '{feedItemName}' during pre-processing. Either use the same object as source and destination or create an implementation of '{processorName}'.",
                 nameof(IRssFeedItem), nameof(IRssFeedItemProcessor));
-            
+
             return null;
         }
 
@@ -100,31 +125,35 @@ public class RssFeedBuilder : IRssFeedBuilder
             syndicationItem.Categories.Add(category);
         }
 
-        await PostProcessItem(item, syndicationItem);
+        await PostProcessItem(item, syndicationItem, cancellationToken);
 
         return syndicationItem;
     }
 
-    private async Task PostProcessContainer(IRssFeedContainer feedContainer, SyndicationFeed syndicationFeed)
+    private async Task PostProcessContainer(IRssFeedContainer feedContainer, SyndicationFeed syndicationFeed, CancellationToken cancellationToken)
     {
         foreach (var rssFeedContainerProcessor in _rssFeedContainerProcessors)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (await rssFeedContainerProcessor.IsValidFeedModel(feedContainer))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 await rssFeedContainerProcessor.PostProcess(feedContainer, syndicationFeed);
             }
         }
     }
 
-    private async Task<IRssFeedSourceBase?> PreProcessContainer(IRssFeedSourceBase? feedContainer)
+    private async Task<IRssFeedSourceBase?> PreProcessContainer(IRssFeedSourceBase? feedContainer, CancellationToken cancellationToken)
     {
         foreach (var rssFeedContainerProcessor in _rssFeedContainerProcessors)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (!await rssFeedContainerProcessor.IsValidFeedModel(feedContainer))
             {
                 continue;
             }
-            
+
+            cancellationToken.ThrowIfCancellationRequested();
             rssFeedContainerProcessor.TransformSource(ref feedContainer);
             await rssFeedContainerProcessor.PreProcess(feedContainer);
         }
@@ -132,26 +161,30 @@ public class RssFeedBuilder : IRssFeedBuilder
         return feedContainer;
     }
 
-    private async Task PostProcessItem(IRssFeedItem item, SyndicationItem syndicationItem)
+    private async Task PostProcessItem(IRssFeedItem item, SyndicationItem syndicationItem, CancellationToken cancellationToken)
     {
         foreach (var rssFeedItemProcessor in _rssFeedItemProcessors)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (await rssFeedItemProcessor.IsValidFeedModel(item))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 await rssFeedItemProcessor.PostProcess(item, syndicationItem);
             }
         }
     }
 
-    private async Task<IRssFeedSourceBase?> PreProcessItem(IRssFeedSourceBase? item)
+    private async Task<IRssFeedSourceBase?> PreProcessItem(IRssFeedSourceBase? item, CancellationToken cancellationToken)
     {
         foreach (var rssFeedItemProcessor in _rssFeedItemProcessors)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (!await rssFeedItemProcessor.IsValidFeedModel(item))
             {
                 continue;
             }
-            
+
+            cancellationToken.ThrowIfCancellationRequested();
             rssFeedItemProcessor.TransformSource(ref item);
             await rssFeedItemProcessor.PreProcess(item);
         }
