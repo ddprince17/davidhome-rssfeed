@@ -12,12 +12,27 @@ using Microsoft.Extensions.Options;
 
 namespace DavidHome.RssFeed.Optimizely.Services;
 
-public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
+public class OptimizelyRssFeedDiscoveryService(IEnumerable<RssFeedPartialRouter> routers, ILogger<OptimizelyRssFeedDiscoveryService> logger,
+    IOptionsMonitor<RssFeedOptimizelyOptions> rssFeedOptions, IContentTypeRepository contentTypeRepository, ILanguageBranchRepository languageBranchRepository,
+    IPageCriteriaQueryable pageCriteriaQueryable, RssFeedSiteResolver applicationResolver)
+    : OptimizelyRssFeedDiscoveryService<ILogger<OptimizelyRssFeedDiscoveryService>>(routers, logger, rssFeedOptions,
+        contentTypeRepository, languageBranchRepository, pageCriteriaQueryable, applicationResolver)
 {
+    public override IAsyncEnumerable<FeedDiscoveryResult> ResolveFeeds(ILogger logger, CancellationToken cancellationToken)
+    {
+        // An existing subclass may customize the original virtual method.
+        return GetType() == typeof(OptimizelyRssFeedDiscoveryService)
+            ? base.ResolveFeeds(logger, cancellationToken)
+            : ResolveFeeds();
+    }
+}
+
+public class OptimizelyRssFeedDiscoveryService<TLogger> : IRssFeedDiscoveryService<TLogger> where TLogger : ILogger
+{
+    private readonly TLogger _logger;
     private readonly FilterSort _sortPublishedDescending = new(FilterSortOrder.PublishedDescending);
 
     private readonly IEnumerable<RssFeedPartialRouter> _routers;
-    private readonly ILogger<OptimizelyRssFeedDiscoveryService> _logger;
     private readonly IOptionsMonitor<RssFeedOptimizelyOptions> _rssFeedOptions;
     private readonly IContentTypeRepository _contentTypeRepository;
     private readonly ILanguageBranchRepository _languageBranchRepository;
@@ -26,7 +41,16 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
 
     private RssFeedOptimizelyOptions DefaultOptions => _rssFeedOptions.CurrentValue;
 
-    public OptimizelyRssFeedDiscoveryService(IEnumerable<RssFeedPartialRouter> routers, ILogger<OptimizelyRssFeedDiscoveryService> logger,
+    public OptimizelyRssFeedDiscoveryService(IEnumerable<RssFeedPartialRouter> routers, ILogger<OptimizelyRssFeedDiscoveryService> defaultLogger,
+        IOptionsMonitor<RssFeedOptimizelyOptions> rssFeedOptions, IContentTypeRepository contentTypeRepository, ILanguageBranchRepository languageBranchRepository,
+        IPageCriteriaQueryable pageCriteriaQueryable, RssFeedSiteResolver applicationResolver, TLogger? logger = default)
+        : this(routers, logger ?? (defaultLogger is TLogger compatible ? compatible :
+            throw new InvalidOperationException($"Register {typeof(TLogger)} to use this discovery service.")), rssFeedOptions, contentTypeRepository,
+            languageBranchRepository, pageCriteriaQueryable, applicationResolver)
+    {
+    }
+
+    public OptimizelyRssFeedDiscoveryService(IEnumerable<RssFeedPartialRouter> routers, TLogger logger,
         IOptionsMonitor<RssFeedOptimizelyOptions> rssFeedOptions, IContentTypeRepository contentTypeRepository, ILanguageBranchRepository languageBranchRepository,
         IPageCriteriaQueryable pageCriteriaQueryable, RssFeedSiteResolver applicationResolver)
     {
@@ -41,42 +65,52 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
 
     public virtual IAsyncEnumerable<FeedDiscoveryResult> ResolveFeeds()
     {
-        return ResolveFeedsCore(_logger, default);
+        return ResolveFeedsCore(CancellationToken.None);
+    }
+
+    public IAsyncEnumerable<FeedDiscoveryResult> ResolveFeeds(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ResolveFeeds(_logger, cancellationToken);
     }
 
     public virtual IAsyncEnumerable<FeedDiscoveryResult> ResolveFeeds(ILogger logger, CancellationToken cancellationToken)
     {
-        // An existing subclass may customize the original virtual method.
-        return GetType() == typeof(OptimizelyRssFeedDiscoveryService)
-            ? ResolveFeedsCore(logger, cancellationToken)
-            : ResolveFeeds();
+        if (ReferenceEquals(logger, _logger))
+        {
+            return ResolveFeedsCore(cancellationToken);
+        }
+
+        // A builder can supply its own execution logger without changing this service's state.
+        return new OptimizelyRssFeedDiscoveryService<ILogger>(_routers, logger, _rssFeedOptions, _contentTypeRepository,
+            _languageBranchRepository, _pageCriteriaQueryable, _applicationResolver).ResolveFeedsCore(cancellationToken);
     }
 
-    private async IAsyncEnumerable<FeedDiscoveryResult> ResolveFeedsCore(ILogger logger, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async IAsyncEnumerable<FeedDiscoveryResult> ResolveFeedsCore([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         foreach (var router in _routers)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var routerType = router.GetType();
-            var feedContainerType = GetFeedContainerType(routerType, logger);
-            var feedItemType = GetFeedItemType(feedContainerType, routerType, logger);
+            var feedContainerType = GetFeedContainerType(routerType);
+            var feedItemType = GetFeedItemType(feedContainerType, routerType);
 
             if (feedContainerType is null || feedItemType is null)
             {
                 continue;
             }
 
-            logger.LogInformation("Discovered RSS container {ContainerType} with item type {ItemType}.", feedContainerType.Name, feedItemType.Name);
+            _logger.LogInformation("Discovered RSS container {ContainerType} with item type {ItemType}.", feedContainerType.Name, feedItemType.Name);
 
-            await foreach (var discoveryResult in ResolveContentTypeFeeds(feedContainerType, feedItemType, logger, cancellationToken))
+            await foreach (var discoveryResult in ResolveContentTypeFeeds(feedContainerType, feedItemType, cancellationToken))
             {
                 yield return discoveryResult;
             }
         }
     }
 
-    private async IAsyncEnumerable<FeedDiscoveryResult> ResolveContentTypeFeeds(Type feedContainerType, Type feedItemType, ILogger logger,
+    private async IAsyncEnumerable<FeedDiscoveryResult> ResolveContentTypeFeeds(Type feedContainerType, Type feedItemType,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var feedContainerOptions = _rssFeedOptions.Get(feedContainerType.Name);
@@ -92,7 +126,7 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
             foreach (var containerPage in containerPages)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!TryGetHostNameIdentifier(containerPage, logger, out var hostNameIdentifier))
+                if (!TryGetHostNameIdentifier(containerPage, out var hostNameIdentifier))
                 {
                     continue;
                 }
@@ -120,12 +154,12 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
         await Task.CompletedTask;
     }
 
-    private bool TryGetHostNameIdentifier(PageData containerPage, ILogger logger, out string? hostNameIdentifier)
+    private bool TryGetHostNameIdentifier(PageData containerPage, out string? hostNameIdentifier)
     {
         var containerSiteDefinition = _applicationResolver.GetId(containerPage.ContentLink);
         if (containerSiteDefinition == null)
         {
-            logger.LogWarning("Could not resolve site definition for feed container page '{pageName}'. Skipping feed discovery for this page.", containerPage.Name);
+            _logger.LogWarning("Could not resolve site definition for feed container page '{pageName}'. Skipping feed discovery for this page.", containerPage.Name);
 
             hostNameIdentifier = null;
 
@@ -167,7 +201,7 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
         return containerPages;
     }
 
-    private static Type? GetFeedItemType(Type? feedContainerType, Type routerType, ILogger logger)
+    private Type? GetFeedItemType(Type? feedContainerType, Type routerType)
     {
         var inheritedContainerInterface = feedContainerType?.GetInterfaces().FirstOrDefault(type =>
             type.IsConstructedGenericType && type.GetGenericTypeDefinition() == typeof(IRssFeedSourceContainer<>));
@@ -177,20 +211,20 @@ public class OptimizelyRssFeedDiscoveryService : IRssFeedDiscoveryService
             return inheritedContainerInterface.GenericTypeArguments.First();
         }
 
-        logger.LogError("The feed container type '{type}' from router type '{routerType}' doesn't have a feed item type defined in its generic arguments.", feedContainerType,
+        _logger.LogError("The feed container type '{type}' from router type '{routerType}' doesn't have a feed item type defined in its generic arguments.", feedContainerType,
             routerType);
 
         return null;
     }
 
-    private static Type? GetFeedContainerType(Type routerType, ILogger logger)
+    private Type? GetFeedContainerType(Type routerType)
     {
         if (routerType.IsConstructedGenericType)
         {
             return routerType.GenericTypeArguments.First();
         }
 
-        logger.LogError("The router type '{type}' doesn't have a defined feed container type in its generic arguments.", routerType);
+        _logger.LogError("The router type '{type}' doesn't have a defined feed container type in its generic arguments.", routerType);
 
         return null;
     }

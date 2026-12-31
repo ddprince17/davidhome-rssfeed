@@ -11,16 +11,27 @@ using Microsoft.Extensions.Options;
 
 namespace DavidHome.RssFeed.Storage.AzureBlob;
 
-public class BlobRssFeedStorageProvider : IRssFeedStorageProvider
+public class BlobRssFeedStorageProvider(IAzureClientFactory<BlobServiceClient> blobClientFactory, ILogger<BlobRssFeedStorageProvider> logger,
+    IOptionsMonitor<RssFeedOptions> feedOptions)
+    : BlobRssFeedStorageProvider<ILogger<BlobRssFeedStorageProvider>>(blobClientFactory, logger, feedOptions);
+
+public class BlobRssFeedStorageProvider<TLogger> : IRssFeedStorageProvider<TLogger> where TLogger : ILogger
 {
     internal const string ContainerName = "dhrssfeeds";
+    private readonly TLogger _logger;
     private readonly IAzureClientFactory<BlobServiceClient> _blobClientFactory;
-    private readonly ILogger<BlobRssFeedStorageProvider> _logger;
     private readonly IOptionsMonitor<RssFeedOptions> _feedOptions;
     private BlobServiceClient RssBlobClient => _blobClientFactory.CreateClient(AzureBlobRssFeedServiceBuilderExtensions.BlobClientName);
     private BlobContainerClient RssBlobContainer => RssBlobClient.GetBlobContainerClient(ContainerName);
 
-    public BlobRssFeedStorageProvider(IAzureClientFactory<BlobServiceClient> blobClientFactory, ILogger<BlobRssFeedStorageProvider> logger,
+    public BlobRssFeedStorageProvider(IAzureClientFactory<BlobServiceClient> blobClientFactory, ILogger<BlobRssFeedStorageProvider> defaultLogger,
+        IOptionsMonitor<RssFeedOptions> feedOptions, TLogger? logger = default)
+        : this(blobClientFactory, logger ?? (defaultLogger is TLogger compatible ? compatible :
+            throw new InvalidOperationException($"Register {typeof(TLogger)} to use this storage provider.")), feedOptions)
+    {
+    }
+
+    public BlobRssFeedStorageProvider(IAzureClientFactory<BlobServiceClient> blobClientFactory, TLogger logger,
         IOptionsMonitor<RssFeedOptions> feedOptions)
     {
         _blobClientFactory = blobClientFactory;
@@ -36,7 +47,12 @@ public class BlobRssFeedStorageProvider : IRssFeedStorageProvider
             return Task.CompletedTask;
         }
 
-        return Save(feed, internalId, language, hostNameIdentifier, _logger, CancellationToken.None);
+        return Save(feed, internalId, language, hostNameIdentifier, CancellationToken.None);
+    }
+
+    public Task Save(SyndicationFeed? feed, string? internalId, string? language, string? hostNameIdentifier, CancellationToken cancellationToken)
+    {
+        return Save(feed, internalId, language, hostNameIdentifier, _logger, cancellationToken);
     }
 
     public async Task Save(SyndicationFeed? feed, string? internalId, string? language, string? hostNameIdentifier, ILogger logger, CancellationToken cancellationToken)

@@ -44,7 +44,7 @@ public class RssFeedTests
         var discovery = Substitute.For<IRssFeedDiscoveryService>();
         discovery.ResolveFeeds().Returns(Discover(new FeedDiscoveryResult { FeedContainer = container, FeedItems = [item], Language = "en", HostNameIdentifier = "existing-site-id" }));
         var builder = new RssFeedBuilder([discovery], [new OptimizelyContentItemProcessor(options, content)],
-            [new OptimizelyContentContainerProcessor(content)], NullLogger<RssFeedBuilder>.Instance);
+            [new OptimizelyContentContainerProcessor(content)], [], NullLogger<RssFeedBuilder>.Instance);
         var results = new List<SyndicationFeedResult?>();
         await foreach (var result in builder.BuildFeeds())
         {

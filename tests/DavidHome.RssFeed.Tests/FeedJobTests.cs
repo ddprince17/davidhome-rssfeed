@@ -1,12 +1,12 @@
 using System.ServiceModel.Syndication;
 using DavidHome.Optimizely.JobLogger;
+using DavidHome.Optimizely.JobLogger.Contracts;
 using DavidHome.Optimizely.JobLogger.Models;
 using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Models;
 using DavidHome.RssFeed.Optimizely.Jobs;
 using DavidHome.RssFeed.Services;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DavidHome.RssFeed.Tests;
 
@@ -21,7 +21,6 @@ public class FeedJobTests
         var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var secondStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var builder = new SingleFeed();
         var storage = new JobStorage(async (logger, token) =>
         {
             if (ReferenceEquals(logger, first.Logger))
@@ -39,8 +38,8 @@ public class FeedJobTests
             logger.LogInformation("Second write finished.");
         });
 
-        var stopping = new RssFeedGeneratorScheduledJob(builder, [storage], first.Logger);
-        var continuing = new RssFeedGeneratorScheduledJob(builder, [storage], second.Logger);
+        var stopping = CreateJob(first, new TestFeed(), storage);
+        var continuing = CreateJob(second, new TestFeed(), storage);
         var stopped = Task.Run(stopping.Execute);
         await firstStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
         var running = Task.Run(continuing.Execute);
@@ -75,7 +74,7 @@ public class FeedJobTests
             return Task.Delay(TimeSpan.FromSeconds(15), token);
         });
         var second = new JobStorage((_, _) => throw new AssertFailedException("The next write should never start."));
-        var job = new RssFeedGeneratorScheduledJob(new SingleFeed(), [first, second], report.Logger);
+        var job = CreateJob(report, new TestFeed(), first, second);
 
         var execution = Task.Run(job.Execute);
         var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -100,7 +99,7 @@ public class FeedJobTests
             logger.LogWarning("Feed destination is offline.");
             return Task.FromException(failure);
         });
-        var job = new RssFeedGeneratorScheduledJob(new SingleFeed(), [storage], report.Logger);
+        var job = CreateJob(report, new TestFeed(), storage);
 
         var error = await Assert.ThrowsExceptionAsync<JobExecutionException>(() => Task.Run(job.Execute));
 
@@ -116,9 +115,8 @@ public class FeedJobTests
     public async Task BuilderWarningsFromLegacyDiscoveryReachTheSameReport()
     {
         await using var report = new FeedJobReport();
-        var builder = new RssFeedBuilder([new LegacyDiscovery()], [], [], NullLogger<RssFeedBuilder>.Instance);
         var storage = new JobStorage((_, _) => throw new AssertFailedException("Invalid feeds should be skipped."));
-        var job = new RssFeedGeneratorScheduledJob(builder, [storage], report.Logger);
+        var job = CreateJob(report, new LegacyDiscovery(), storage);
 
         var summary = await Task.Run(job.Execute);
 
@@ -138,9 +136,8 @@ public class FeedJobTests
             Assert.AreEqual(report.Logger.CancellationToken, token);
             report.Logger.Execution.RequestCancellation();
         });
-        var builder = new RssFeedBuilder([discovery], [], [], NullLogger<RssFeedBuilder>.Instance);
         var storage = new JobStorage((_, _) => throw new AssertFailedException("Nothing should be saved."));
-        var job = new RssFeedGeneratorScheduledJob(builder, [storage], report.Logger);
+        var job = CreateJob(report, discovery, storage);
 
         var summary = await Task.Run(job.Execute);
 
@@ -148,13 +145,10 @@ public class FeedJobTests
         Assert.IsFalse(report.Entries.Any(entry => entry.Message.Contains("feed container source")));
     }
 
-    private sealed class SingleFeed : IRssFeedBuilder
+    private static RssFeedGeneratorScheduledJob CreateJob(FeedJobReport report, IRssFeedDiscoveryService discovery, params IRssFeedStorageProvider[] providers)
     {
-        public async IAsyncEnumerable<SyndicationFeedResult?> BuildFeeds()
-        {
-            await Task.Yield();
-            yield return new SyndicationFeedResult { Feed = new SyndicationFeed { Id = "news" } };
-        }
+        var builder = new RssFeedBuilder<IJobLogger<RssFeedGeneratorScheduledJob>>([discovery], [], [], providers, report.Logger);
+        return new RssFeedGeneratorScheduledJob(builder, report.Logger);
     }
 
     private sealed class JobStorage(Func<ILogger, CancellationToken, Task> save) : IRssFeedStorageProvider

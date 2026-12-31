@@ -15,6 +15,7 @@ public static class AzureBlobRssFeedServiceBuilderExtensions
     {
         serviceBuilder.Services
             .AddTransient<IRssFeedStorageProvider, BlobRssFeedStorageProvider>()
+            .AddTransient(typeof(IRssFeedStorageProvider<>), typeof(BlobRssFeedStorageProvider<>))
             .AddAzureClients(builder =>
             {
                 builder.AddBlobServiceClient(configuration).WithName(BlobClientName);

@@ -3,6 +3,7 @@ using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Models.Options;
 using DavidHome.RssFeed.Services;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 // ReSharper disable CheckNamespace
 
@@ -16,8 +17,10 @@ public static class RssFeedServiceCollectionExtensions
             .GetSection(nameof(DavidHome))
             .GetSection(nameof(DavidHome.RssFeed));
 
-        services.Configure<RssFeedOptions>(rssFeedConfiguration)
-            .AddTransient<IRssFeedBuilder, RssFeedBuilder>();
+        services.AddLogging();
+        services.Configure<RssFeedOptions>(rssFeedConfiguration);
+        services.TryAddTransient<IRssFeedBuilder, RssFeedBuilder>();
+        services.TryAddTransient(typeof(IRssFeedBuilder<>), typeof(RssFeedBuilder<>));
 
         return new RssFeedServiceBuilder(services);
     }

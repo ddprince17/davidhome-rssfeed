@@ -2,6 +2,7 @@ using System.Reflection;
 using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Models;
 using DavidHome.RssFeed.Optimizely.Contracts;
+using DavidHome.RssFeed.Optimizely.Jobs;
 using DavidHome.RssFeed.Optimizely.Models;
 using DavidHome.RssFeed.Optimizely.Models.Options;
 using DavidHome.RssFeed.Optimizely.Routing;
@@ -34,6 +35,7 @@ public static class OptimizelyRssFeedServiceBuilderExtensions
 
         // This service only needs to be added once.
         serviceBuilder.Services.TryAddTransient(typeof(IRssFeedDiscoveryService), typeof(OptimizelyRssFeedDiscoveryService));
+        serviceBuilder.Services.TryAddTransient(typeof(IRssFeedDiscoveryService<>), typeof(OptimizelyRssFeedDiscoveryService<>));
 
         foreach (var assembly in assembliesToScan)
         {
@@ -54,6 +56,8 @@ public static class OptimizelyRssFeedServiceBuilderExtensions
 
     public static IRssFeedServiceBuilder AddOptimizelyFeedIntegration(this IRssFeedServiceBuilder serviceBuilder, IConfiguration configuration)
     {
+        serviceBuilder.Services.TryAddTransient<RssFeedGeneratorScheduledJob>();
+
         var rssFeedConfiguration = configuration
             .GetSection(nameof(DavidHome))
             .GetSection(nameof(DavidHome.RssFeed));

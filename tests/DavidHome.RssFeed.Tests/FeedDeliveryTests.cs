@@ -7,6 +7,7 @@ using DavidHome.RssFeed.Models;
 using DavidHome.RssFeed.Optimizely.Controllers;
 using DavidHome.RssFeed.Optimizely.Jobs;
 using DavidHome.RssFeed.Optimizely.Models;
+using DavidHome.RssFeed.Services;
 using EPiServer;
 using EPiServer.Core;
 using EPiServer.Web.Routing;
@@ -27,11 +28,11 @@ public class FeedDeliveryTests
         var english = new SyndicationFeed { Id = "https://editorial.example/en/news" };
         var french = new SyndicationFeed { Id = "https://editorial.example/fr/nouvelles" };
         await using var report = new FeedJobReport();
-        var builder = new LegacyBuilder(Feeds());
         var first = new LegacyStorage();
         var second = new LegacyStorage();
+        var builder = new LocalizedBuilder(Feeds(), [first, second], report.Logger);
 
-        var job = new RssFeedGeneratorScheduledJob(builder, [first, second], report.Logger);
+        var job = new RssFeedGeneratorScheduledJob(builder, report.Logger);
         var statuses = new List<string>();
         job.StatusChanged += (_, args) => statuses.Add(args.Message);
         var summary = await Task.Run(job.Execute);
@@ -59,10 +60,10 @@ public class FeedDeliveryTests
         }
     }
 
-    // These 4.0 implementations exercise the default overloads used by existing consumers.
-    private sealed class LegacyBuilder(IAsyncEnumerable<SyndicationFeedResult?> results) : IRssFeedBuilder
+    private sealed class LocalizedBuilder(IAsyncEnumerable<SyndicationFeedResult?> results, IEnumerable<IRssFeedStorageProvider> providers,
+        IJobLogger<RssFeedGeneratorScheduledJob> logger) : RssFeedBuilder<IJobLogger<RssFeedGeneratorScheduledJob>>([], [], [], providers, logger)
     {
-        public IAsyncEnumerable<SyndicationFeedResult?> BuildFeeds() => results;
+        public override IAsyncEnumerable<SyndicationFeedResult?> BuildFeeds(CancellationToken cancellationToken = default) => results;
     }
 
     private sealed class LegacyStorage : IRssFeedStorageProvider

@@ -1,4 +1,16 @@
-## Version 4.1.0 beta
+## Version 5.0.0 beta
+
+Breaking changes
+
+- Recompile consumers. `IRssFeedBuilder` now requires `BuildFeeds(CancellationToken)` and `GenerateAsync(CancellationToken)`. The token is optional for callers. Custom builders can inherit `RssFeedBuilder<TLogger>` and override `BuildFeeds`.
+- Inject the logger and `IEnumerable<IRssFeedStorageProvider>` into the builder. `GenerateAsync()` saves to each registered destination in order. `BuildFeeds()` still works without storage. Remove the provider and logger arguments used by the 4.1.0-beta.1 extension.
+- The CMS 12 and 13 scheduled job is sealed and requires a typed builder and its own scoped report logger. It retains its GUID, schedule and localized feed paths. When upgrading from 4.0, register JobLogger with a log store in the host. See `docs/cms-adapters.md`.
+
+Added
+
+- Open generic builders, discovery services and storage providers support a logger chosen through dependency injection. Ordinary calls use Microsoft logging automatically. Scheduled runs share one report logger across discovery, generation and storage.
+
+## Version 4.1.0-beta.1
 
 - Added live and saved JobLogger reports to the RSS scheduled job on CMS 12 and CMS 13. Register JobLogger with at least one log store in the host and grant the ViewLogs permission to authorized roles.
 - Preserved the scheduled job GUID, localized feed paths and existing builder, discovery and storage methods. Direct job construction now requires the scoped logger for the job type.

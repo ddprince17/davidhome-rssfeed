@@ -809,6 +809,14 @@
           "DavidHome.RssFeed.Models": "[1.0.0, )"
         }
       },
+      "davidhome.rssfeed.storage.azureblob": {
+        "type": "Project",
+        "dependencies": {
+          "Azure.Storage.Blobs": "[12.27.0, 13.0.0)",
+          "DavidHome.RssFeed.Contracts": "[1.0.0, )",
+          "Microsoft.Extensions.Azure": "[1.13.1, 2.0.0)"
+        }
+      },
       "Azure.Identity": {
         "type": "CentralTransitive",
         "requested": "[1.17.1, 2.0.0)",
@@ -1514,6 +1522,14 @@
         "type": "Project",
         "dependencies": {
           "DavidHome.RssFeed.Models": "[1.0.0, )"
+        }
+      },
+      "davidhome.rssfeed.storage.azureblob": {
+        "type": "Project",
+        "dependencies": {
+          "Azure.Storage.Blobs": "[12.27.0, 13.0.0)",
+          "DavidHome.RssFeed.Contracts": "[1.0.0, )",
+          "Microsoft.Extensions.Azure": "[1.13.1, 2.0.0)"
         }
       },
       "Azure.Identity": {

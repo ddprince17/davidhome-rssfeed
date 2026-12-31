@@ -1,49 +1,104 @@
 ﻿using System.Runtime.CompilerServices;
 using System.ServiceModel.Syndication;
+using DavidHome.Optimizely.JobLogger.Contracts;
 using DavidHome.RssFeed.Contracts;
 using DavidHome.RssFeed.Models;
 using Microsoft.Extensions.Logging;
 
 namespace DavidHome.RssFeed.Services;
 
-public class RssFeedBuilder : IRssFeedBuilder
+public class RssFeedBuilder(IEnumerable<IRssFeedDiscoveryService> rssFeedDiscoveryServices, IEnumerable<IRssFeedItemProcessor> rssFeedItemProcessors,
+    IEnumerable<IRssFeedContainerProcessor> rssFeedContainerProcessors, IEnumerable<IRssFeedStorageProvider> rssFeedStorageProviders,
+    ILogger<RssFeedBuilder> logger)
+    : RssFeedBuilder<ILogger<RssFeedBuilder>>(rssFeedDiscoveryServices, rssFeedItemProcessors, rssFeedContainerProcessors, rssFeedStorageProviders, logger)
+{
+    protected override IAsyncEnumerable<FeedDiscoveryResult> ResolveFeeds(IRssFeedDiscoveryService discovery, CancellationToken cancellationToken)
+    {
+        // Ordinary discovery services keep their own logging categories.
+        return cancellationToken.CanBeCanceled ? discovery.ResolveFeeds(cancellationToken) : discovery.ResolveFeeds();
+    }
+}
+
+public class RssFeedBuilder<TLogger> : IRssFeedBuilder<TLogger> where TLogger : ILogger
 {
     private readonly IEnumerable<IRssFeedDiscoveryService> _rssFeedDiscoveryServices;
     private readonly IEnumerable<IRssFeedItemProcessor> _rssFeedItemProcessors;
     private readonly IEnumerable<IRssFeedContainerProcessor> _rssFeedContainerProcessors;
-    private readonly ILogger<RssFeedBuilder> _logger;
+    private readonly IRssFeedStorageProvider[] _rssFeedStorageProviders;
+    private readonly TLogger _logger;
+
+    /// <summary>Uses the Microsoft category for bare ILogger when the host has no untyped logger.</summary>
+    public RssFeedBuilder(IEnumerable<IRssFeedDiscoveryService> rssFeedDiscoveryServices, IEnumerable<IRssFeedItemProcessor> rssFeedItemProcessors,
+        IEnumerable<IRssFeedContainerProcessor> rssFeedContainerProcessors, IEnumerable<IRssFeedStorageProvider> rssFeedStorageProviders,
+        ILogger<RssFeedBuilder> defaultLogger, TLogger? logger = default)
+        : this(rssFeedDiscoveryServices, rssFeedItemProcessors, rssFeedContainerProcessors, rssFeedStorageProviders,
+            logger ?? (defaultLogger is TLogger compatible ? compatible : throw new InvalidOperationException($"Register {typeof(TLogger)} to use this builder.")))
+    {
+    }
 
     public RssFeedBuilder(IEnumerable<IRssFeedDiscoveryService> rssFeedDiscoveryServices, IEnumerable<IRssFeedItemProcessor> rssFeedItemProcessors,
-        IEnumerable<IRssFeedContainerProcessor> rssFeedContainerProcessors, ILogger<RssFeedBuilder> logger)
+        IEnumerable<IRssFeedContainerProcessor> rssFeedContainerProcessors, IEnumerable<IRssFeedStorageProvider> rssFeedStorageProviders, TLogger logger)
     {
+        ArgumentNullException.ThrowIfNull(logger);
         _rssFeedDiscoveryServices = rssFeedDiscoveryServices;
         _rssFeedItemProcessors = rssFeedItemProcessors;
         _rssFeedContainerProcessors = rssFeedContainerProcessors;
+        _rssFeedStorageProviders = rssFeedStorageProviders.ToArray();
         _logger = logger;
     }
 
-    public IAsyncEnumerable<SyndicationFeedResult?> BuildFeeds()
-    {
-        return BuildFeedsCore(null, default);
-    }
-
-    public IAsyncEnumerable<SyndicationFeedResult?> BuildFeeds(ILogger logger, CancellationToken cancellationToken)
-    {
-        return BuildFeedsCore(logger, cancellationToken);
-    }
-
-    private async IAsyncEnumerable<SyndicationFeedResult?> BuildFeedsCore(ILogger? jobLogger, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async Task GenerateAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var logger = jobLogger ?? _logger;
+        if (_rssFeedStorageProviders.Length == 0)
+        {
+            throw new InvalidOperationException("Register an RSS feed storage provider before generating feeds.");
+        }
+
+        var feedCount = 0;
+        var writeCount = 0;
+        _logger.LogInformation("Generating RSS feeds for {Providers}.", string.Join(", ", _rssFeedStorageProviders.Select(provider => provider.GetType().Name)));
+        await foreach (var result in BuildFeeds(cancellationToken).WithCancellation(cancellationToken))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (result?.Feed is null)
+            {
+                continue;
+            }
+
+            foreach (var provider in _rssFeedStorageProviders)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _logger.LogInformation("Saving feed {FeedId} for {Language} on {Site} using {Provider}.",
+                    result.Id ?? result.Feed.Id, result.Language, result.HostNameIdentifier, provider.GetType().Name);
+                await provider.Save(result.Feed, result.Id, result.Language, result.HostNameIdentifier, _logger, cancellationToken);
+                writeCount++;
+            }
+
+            feedCount++;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_logger is IJobLogger report)
+        {
+            report.Statistics = new { FeedCount = feedCount, WriteCount = writeCount };
+            report.SummaryTemplate = "RSS feeds generated: {{FeedCount}}. Storage writes: {{WriteCount}}.";
+        }
+    }
+
+    protected virtual IAsyncEnumerable<FeedDiscoveryResult> ResolveFeeds(IRssFeedDiscoveryService discovery, CancellationToken cancellationToken)
+    {
+        return discovery.ResolveFeeds(_logger, cancellationToken);
+    }
+
+    public virtual async IAsyncEnumerable<SyndicationFeedResult?> BuildFeeds([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
 
         foreach (var discoveryService in _rssFeedDiscoveryServices)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var feeds = jobLogger is null
-                ? discoveryService.ResolveFeeds()
-                : discoveryService.ResolveFeeds(logger, cancellationToken);
-            await foreach (var feedDiscoveryResult in feeds.WithCancellation(cancellationToken))
+            await foreach (var feedDiscoveryResult in ResolveFeeds(discoveryService, cancellationToken).WithCancellation(cancellationToken))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (feedDiscoveryResult is not { FeedContainer: not null, FeedItems: not null })
@@ -58,13 +113,13 @@ public class RssFeedBuilder : IRssFeedBuilder
                     feedItems = processor.ManipulateEnumerable(feedItems);
                 }
 
-                yield return await CreateSyndicationFeed(feedDiscoveryResult, feedItems, logger, cancellationToken);
+                yield return await CreateSyndicationFeed(feedDiscoveryResult, feedItems, cancellationToken);
             }
         }
     }
 
     private async Task<SyndicationFeedResult?> CreateSyndicationFeed(FeedDiscoveryResult feedDiscoveryResult, IEnumerable<IRssFeedSourceItem?> sources,
-        ILogger logger, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         var feedContainerSource = await PreProcessContainer(feedDiscoveryResult.FeedContainer, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -72,7 +127,7 @@ public class RssFeedBuilder : IRssFeedBuilder
         // ReSharper disable once SuspiciousTypeConversion.Global - Intended.
         if (feedContainerSource is not IRssFeedContainer feedContainer)
         {
-            logger.LogWarning(
+            _logger.LogWarning(
                 "The feed container source has not been converted to an implementation of '{feedContainerName}' during pre-processing. Either use the same object as source and destination or create an implementation of '{processorName}'.",
                 nameof(IRssFeedContainer), nameof(IRssFeedContainerProcessor));
 
@@ -82,7 +137,7 @@ public class RssFeedBuilder : IRssFeedBuilder
         // Finish enumerating user-supplied sources before starting any asynchronous processors.
         var items = sources.TakeWhile(_ => !cancellationToken.IsCancellationRequested).ToArray();
         cancellationToken.ThrowIfCancellationRequested();
-        var feedItems = await Task.WhenAll(items.Select(item => CreateSyndicationItem(item, logger, cancellationToken)));
+        var feedItems = await Task.WhenAll(items.Select(item => CreateSyndicationItem(item, cancellationToken)));
         cancellationToken.ThrowIfCancellationRequested();
         var lastUpdatedTime = feedItems.OrderByDescending(item => item?.LastUpdatedTime).FirstOrDefault(item => item != null)?.LastUpdatedTime;
         var syndicationFeed = new SyndicationFeed(feedContainer.RssTitle, feedContainer.RssDescription, feedContainer.RssAlternateLink, feedContainer.RssId,
@@ -91,7 +146,7 @@ public class RssFeedBuilder : IRssFeedBuilder
         await PostProcessContainer(feedContainer, syndicationFeed, cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
-        logger.LogInformation("Built RSS feed {Title} ({FeedId}). Item count: {ItemCount}.",
+        _logger.LogInformation("Built RSS feed {Title} ({FeedId}). Item count: {ItemCount}.",
             feedContainer.RssTitle, feedContainer.RssInternalId, feedItems.Count(item => item != null));
         return new SyndicationFeedResult
         {
@@ -102,7 +157,7 @@ public class RssFeedBuilder : IRssFeedBuilder
         };
     }
 
-    private async Task<SyndicationItem?> CreateSyndicationItem(IRssFeedSourceItem? itemSource, ILogger logger, CancellationToken cancellationToken)
+    private async Task<SyndicationItem?> CreateSyndicationItem(IRssFeedSourceItem? itemSource, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var processed = await PreProcessItem(itemSource, cancellationToken);
@@ -111,7 +166,7 @@ public class RssFeedBuilder : IRssFeedBuilder
         // ReSharper disable once SuspiciousTypeConversion.Global - Intended.
         if (processed is not IRssFeedItem item)
         {
-            logger.LogWarning(
+            _logger.LogWarning(
                 "The item source has not been converted to an implementation of '{feedItemName}' during pre-processing. Either use the same object as source and destination or create an implementation of '{processorName}'.",
                 nameof(IRssFeedItem), nameof(IRssFeedItemProcessor));
 
